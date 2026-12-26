@@ -57,14 +57,14 @@ public class UserRoleEntity implements Serializable {
      * Role id.
      */
     @Id
-    @Column(name = "role_id", nullable = false, unique = true)
+    @Column(name = "role_id", nullable = false)
     private Long              roleId;
 
     /**
      * User id.
      */
     @Id
-    @Column(name = "user_id", nullable = false, unique = true)
+    @Column(name = "user_id", nullable = false)
     private Long              userId;
 
     @Override

@@ -87,7 +87,7 @@ public class LoginRegisterEntity implements Serializable {
     /**
      * User name.
      */
-    @Column(name = "username", nullable = false, unique = true, length = 60)
+    @Column(name = "username", nullable = false, length = 60)
     private String            username;
 
     @Override

@@ -54,7 +54,7 @@ public class ResourcePermissionEntity implements Serializable {
     /**
      * Action applied to the resource.
      */
-    @Column(name = "action", nullable = false)
+    @Column(name = "action", nullable = false, length = 60)
     private String            action;
 
     /**
@@ -68,7 +68,7 @@ public class ResourcePermissionEntity implements Serializable {
     /**
      * Permission resource.
      */
-    @Column(name = "resource", nullable = false)
+    @Column(name = "resource", nullable = false, length = 60)
     private String            resource;
 
     @Override

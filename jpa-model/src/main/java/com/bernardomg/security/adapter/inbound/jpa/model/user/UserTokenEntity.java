@@ -69,10 +69,10 @@ public class UserTokenEntity implements Serializable {
     @Column(name = "revoked", nullable = false)
     private boolean           revoked;
 
-    @Column(name = "scope", nullable = false, unique = true, length = 20)
+    @Column(name = "scope", nullable = false, length = 20)
     private String            scope;
 
-    @Column(name = "token", nullable = false, unique = true, length = 300)
+    @Column(name = "token", nullable = false, unique = true, length = 50)
     private String            token;
 
     @Column(name = "user_id", nullable = false)
