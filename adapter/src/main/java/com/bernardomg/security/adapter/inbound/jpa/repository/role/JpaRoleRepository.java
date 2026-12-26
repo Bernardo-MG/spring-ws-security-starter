@@ -175,13 +175,9 @@ public final class JpaRoleRepository implements RoleRepository {
 
         log.trace("Saving role {}", role);
 
-        entity = toEntity(role);
-
         existing = roleSpringRepository.findByName(role.name());
-        if (existing.isPresent()) {
-            entity.setId(existing.get()
-                .getId());
-        }
+        entity = existing.orElseGet(RoleEntity::new);
+        updateEntity(entity, role);
 
         saved = roleSpringRepository.save(entity);
 
@@ -199,22 +195,15 @@ public final class JpaRoleRepository implements RoleRepository {
             .orElse(null);
     }
 
-    private final RoleEntity toEntity(final Role role) {
+    private final void updateEntity(final RoleEntity entity, final Role role) {
         final Collection<ResourcePermissionEntity> permissions;
-        final RoleEntity                           entity;
-
-        // TODO: move to mapper
 
         permissions = role.permissions()
             .stream()
             .map(this::toEntity)
             .filter(Objects::nonNull)
             .collect(Collectors.toCollection(ArrayList::new));
-        entity = new RoleEntity();
-        entity.setName(role.name());
-        entity.setPermissions(permissions);
-
-        return entity;
+        RoleEntityMapper.toEntity(entity, role, permissions);
     }
 
 }

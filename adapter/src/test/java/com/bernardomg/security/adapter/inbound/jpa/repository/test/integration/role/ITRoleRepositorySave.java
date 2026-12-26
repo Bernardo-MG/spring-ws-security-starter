@@ -21,7 +21,7 @@ import com.bernardomg.security.domain.role.model.Role;
 import com.bernardomg.security.domain.role.repository.RoleRepository;
 
 @IntegrationTest
-@DisplayName("RoleRepository - save")
+@DisplayName("JpaRoleRepository - save")
 class ITRoleRepositorySave {
 
     @Autowired
@@ -48,9 +48,11 @@ class ITRoleRepositorySave {
         roles = springRepository.findAll();
 
         Assertions.assertThat(roles)
-            .as("role")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id", "permissions.id")
-            .containsExactly(RoleEntities.withPermissions());
+            .as("When saving an existing role with added permissions, then the role is updated")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id", "permissions.id", "audit")
+            .isEqualTo(RoleEntities.withPermissions());
     }
 
     @Test
@@ -69,7 +71,9 @@ class ITRoleRepositorySave {
 
         // THEN
         Assertions.assertThat(saved)
-            .as("role")
+            .as("When saving an existing role with added permissions, then the updated role is returned")
+            .usingRecursiveComparison()
+            .ignoringFields("audit")
             .isEqualTo(Roles.withPermissions());
     }
 
@@ -90,9 +94,11 @@ class ITRoleRepositorySave {
         roles = springRepository.findAll();
 
         Assertions.assertThat(roles)
-            .as("role")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id")
-            .containsExactly(RoleEntities.withoutPermissions());
+            .as("When saving an existing role with new permissions, then the role is updated")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id", "audit")
+            .isEqualTo(RoleEntities.withoutPermissions());
     }
 
     @Test
@@ -110,7 +116,9 @@ class ITRoleRepositorySave {
 
         // THEN
         Assertions.assertThat(saved)
-            .as("role")
+            .as("When saving an existing role with new permissions, then the updated role is returned")
+            .usingRecursiveComparison()
+            .ignoringFields("audit")
             .isEqualTo(Roles.withoutPermissions());
     }
 
@@ -130,9 +138,11 @@ class ITRoleRepositorySave {
         roles = springRepository.findAll();
 
         Assertions.assertThat(roles)
-            .as("role")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id", "audit")
-            .containsExactly(RoleEntities.withoutPermissions());
+            .as("When saving a role without permissions, then the role is persisted")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id", "audit")
+            .isEqualTo(RoleEntities.withoutPermissions());
     }
 
     @Test
@@ -149,7 +159,7 @@ class ITRoleRepositorySave {
 
         // THEN
         Assertions.assertThat(saved)
-            .as("role")
+            .as("When saving a role, then the created role is returned")
             .usingRecursiveComparison()
             .ignoringFields("audit")
             .isEqualTo(Roles.withoutPermissions());
@@ -172,10 +182,11 @@ class ITRoleRepositorySave {
         roles = springRepository.findAll();
 
         Assertions.assertThat(roles)
-            .as("role")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id", "permissions.id", "permissions.roleId",
-                "audit")
-            .containsExactly(RoleEntities.withPermissions());
+            .as("When saving a new role, then the role is persisted")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id", "permissions.id", "permissions.roleId", "audit")
+            .isEqualTo(RoleEntities.withPermissions());
     }
 
     @Test
@@ -195,9 +206,8 @@ class ITRoleRepositorySave {
         roles = springRepository.findAll();
 
         Assertions.assertThat(roles)
-            .as("role")
-            .hasSize(1)
-            .first()
+            .as("When saving an existing role with removed permissions, then the role is updated")
+            .singleElement()
             .extracting(RoleEntity::getPermissions)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
             .isEmpty();
@@ -218,7 +228,9 @@ class ITRoleRepositorySave {
 
         // THEN
         Assertions.assertThat(saved)
-            .as("role")
+            .as("When saving an existing role with removed permissions, then the updated role is returned")
+            .usingRecursiveComparison()
+            .ignoringFields("audit")
             .isEqualTo(Roles.withoutPermissions());
     }
 
@@ -237,7 +249,7 @@ class ITRoleRepositorySave {
 
         // THEN
         Assertions.assertThat(saved)
-            .as("role")
+            .as("When saving a new role, then the created role is returned")
             .usingRecursiveComparison()
             .ignoringFields("audit")
             .isEqualTo(Roles.withPermissions());
@@ -260,9 +272,11 @@ class ITRoleRepositorySave {
         roles = springRepository.findAll();
 
         Assertions.assertThat(roles)
-            .as("role")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id", "permissions.roleId", "audit")
-            .containsExactly(RoleEntities.withoutPermissions());
+            .as("When saving a role without permissions, then the role is persisted")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id", "permissions.roleId", "audit")
+            .isEqualTo(RoleEntities.withoutPermissions());
     }
 
     @Test
@@ -280,7 +294,7 @@ class ITRoleRepositorySave {
 
         // THEN
         Assertions.assertThat(saved)
-            .as("role")
+            .as("When saving a role without permissions, then the role is returned")
             .usingRecursiveComparison()
             .ignoringFields("audit")
             .isEqualTo(Roles.withoutPermissions());
@@ -303,10 +317,11 @@ class ITRoleRepositorySave {
         roles = springRepository.findAll();
 
         Assertions.assertThat(roles)
-            .as("role")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id", "permissions.roleId", "permissions.id",
-                "audit")
-            .containsExactly(RoleEntities.withPermissions());
+            .as("When saving a role with permissions, then the role is persisted")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id", "permissions.roleId", "permissions.id", "audit")
+            .isEqualTo(RoleEntities.withPermissions());
     }
 
     @Test
@@ -324,7 +339,7 @@ class ITRoleRepositorySave {
 
         // THEN
         Assertions.assertThat(saved)
-            .as("role")
+            .as("When saving a role with permissions, then the role is returned")
             .usingRecursiveComparison()
             .ignoringFields("audit")
             .isEqualTo(Roles.withPermissions());

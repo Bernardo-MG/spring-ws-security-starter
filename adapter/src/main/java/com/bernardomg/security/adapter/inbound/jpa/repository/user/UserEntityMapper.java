@@ -76,6 +76,24 @@ public final class UserEntityMapper {
             user.getNotLocked(), user.getPasswordNotExpired(), roles, permissions, audit);
     }
 
+    public static final void toEntity(final UserEntity entity, final User user, final Collection<RoleEntity> roles) {
+        entity.setUsername(user.username());
+        entity.setName(user.name());
+        entity.setEmail(user.email());
+        entity.setEnabled(user.enabled());
+        entity.setNotExpired(user.notExpired());
+        entity.setNotLocked(user.notLocked());
+        entity.setPasswordNotExpired(user.passwordNotExpired());
+        if (entity.getRoles() == null) {
+            entity.setRoles(new ArrayList<>(roles));
+        } else if (!new ArrayList<>(entity.getRoles()).equals(new ArrayList<>(roles))) {
+            entity.getRoles()
+                .clear();
+            entity.getRoles()
+                .addAll(roles);
+        }
+    }
+
     public static final UserEntity toEntity(final UserFilter user) {
         final UserEntity entity;
 

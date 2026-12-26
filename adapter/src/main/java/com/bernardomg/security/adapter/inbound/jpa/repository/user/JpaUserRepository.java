@@ -356,18 +356,12 @@ public final class JpaUserRepository implements UserRepository {
 
         log.trace("Saving user");
 
-        entity = toEntity(user);
-
         existing = userSpringRepository.findByUsername(user.username());
-        if (existing.isPresent()) {
-            entity.setId(existing.get()
-                .getId());
-            entity.setPassword(existing.get()
-                .getPassword());
-            entity.setLoginAttempts(existing.get()
-                .getLoginAttempts());
-        } else {
+        entity = existing.orElseGet(UserEntity::new);
+        updateEntity(entity, user);
+        if (existing.isEmpty()) {
             entity.setPassword("");
+            entity.setLoginAttempts(0);
         }
 
         saved = userSpringRepository.save(entity);
@@ -386,7 +380,9 @@ public final class JpaUserRepository implements UserRepository {
 
         log.trace("Saving user {} with password", user);
 
-        entity = toEntity(user);
+        entity = new UserEntity();
+        updateEntity(entity, user);
+        entity.setLoginAttempts(0);
         entity.setPassword(password);
 
         saved = userSpringRepository.save(entity);
@@ -408,11 +404,8 @@ public final class JpaUserRepository implements UserRepository {
         return read.orElse(null);
     }
 
-    private final UserEntity toEntity(final User user) {
+    private final void updateEntity(final UserEntity entity, final User user) {
         final Collection<RoleEntity> roles;
-        final UserEntity             entity;
-
-        // TODO: move to mapper
 
         roles = user.roles()
             .stream()
@@ -420,18 +413,7 @@ public final class JpaUserRepository implements UserRepository {
             .filter(Objects::nonNull)
             .collect(Collectors.toCollection(ArrayList::new));
 
-        entity = new UserEntity();
-        entity.setUsername(user.username());
-        entity.setName(user.name());
-        entity.setEmail(user.email());
-        entity.setEnabled(user.enabled());
-        entity.setNotExpired(user.notExpired());
-        entity.setNotLocked(user.notLocked());
-        entity.setPasswordNotExpired(user.passwordNotExpired());
-        entity.setRoles(roles);
-        entity.setLoginAttempts(0);
-
-        return entity;
+        UserEntityMapper.toEntity(entity, user, roles);
     }
 
 }
