@@ -19,7 +19,7 @@ import com.bernardomg.security.domain.user.model.UserToken;
 import com.bernardomg.security.domain.user.repository.UserTokenRepository;
 
 @IntegrationTest
-@DisplayName("UserTokenRepository - save")
+@DisplayName("JpaUserTokenRepository - save")
 class ITUserTokenRepositorySave {
 
     @Autowired
@@ -29,11 +29,37 @@ class ITUserTokenRepositorySave {
     private UserTokenSpringRepository springRepository;
 
     @Test
+    @DisplayName("When saving an existing token, then its identity is preserved")
+    @EnabledUserWithoutRole
+    @ActiveToken
+    void testSave_Existing_RetainsIdentity() {
+        final UserToken token;
+        final Long      id;
+
+        // GIVEN
+        token = UserTokens.revoked();
+        id = springRepository.findAll()
+            .getFirst()
+            .getId();
+
+        // WHEN
+        repository.save(token);
+
+        // THEN
+        Assertions.assertThat(springRepository.findAll())
+            .as("The original token identity is preserved")
+            .singleElement()
+            .extracting(UserTokenEntity::getId)
+            .isEqualTo(id);
+    }
+
+    @Test
     @DisplayName("When saving an existing token, then it is updated")
     @EnabledUserWithoutRole
     @ActiveToken
     void testSave_Existing_Updated() {
         final Collection<UserTokenEntity> tokens;
+
         // WHEN
         repository.save(UserTokens.revoked());
 
@@ -41,9 +67,11 @@ class ITUserTokenRepositorySave {
         tokens = springRepository.findAll();
 
         Assertions.assertThat(tokens)
-            .as("tokens")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id")
-            .containsExactly(UserTokenEntities.revoked());
+            .as("The existing token is updated")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id")
+            .isEqualTo(UserTokenEntities.revoked());
     }
 
     @Test
@@ -59,9 +87,11 @@ class ITUserTokenRepositorySave {
         tokens = springRepository.findAll();
 
         Assertions.assertThat(tokens)
-            .as("tokens")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id")
-            .containsExactly(UserTokenEntities.valid());
+            .as("The token is persisted")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id")
+            .isEqualTo(UserTokenEntities.valid());
     }
 
     @Test
@@ -75,7 +105,7 @@ class ITUserTokenRepositorySave {
 
         // THEN
         Assertions.assertThat(token)
-            .as("token")
+            .as("The token is returned")
             .isEqualTo(UserTokens.valid());
     }
 

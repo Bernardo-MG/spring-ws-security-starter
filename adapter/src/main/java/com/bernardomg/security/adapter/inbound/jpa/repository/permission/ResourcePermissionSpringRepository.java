@@ -24,6 +24,7 @@
 
 package com.bernardomg.security.adapter.inbound.jpa.repository.permission;
 
+import java.util.Collection;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -41,5 +42,8 @@ public interface ResourcePermissionSpringRepository extends JpaRepository<Resour
     public boolean existsByResourceAndAction(final String resource, final String action);
 
     public Optional<ResourcePermissionEntity> findByResourceAndAction(final String resource, final String action);
+
+    public Collection<ResourcePermissionEntity> findByResourceInAndActionIn(final Collection<String> resources,
+            final Collection<String> actions);
 
 }

@@ -147,16 +147,12 @@ public final class JpaUserTokenRepository implements UserTokenRepository {
         existing = userTokenSpringRepository.findByToken(token.token());
         existingUser = userSpringRepository.findByUsername(token.username());
 
-        entity = UserTokenEntityMapper.toEntity(token);
-        entity.setId(existing.map(UserTokenEntity::getId)
-            .orElse(null));
-        entity.setUserId(existingUser.map(UserEntity::getId)
-            .orElse(null));
+        entity = toEntity(token, existingUser.map(UserEntity::getId)
+            .orElse(null), existing.orElse(null));
 
         saved = userTokenSpringRepository.save(entity);
 
-        created = new UserToken(token.username(), token.name(), saved.getScope(), saved.getToken(),
-            saved.getCreationDate(), saved.getExpirationDate(), saved.isConsumed(), saved.isRevoked());
+        created = UserTokenEntityMapper.toDomain(saved, token);
 
         log.trace("Saved token: {}", created);
 
@@ -165,36 +161,30 @@ public final class JpaUserTokenRepository implements UserTokenRepository {
 
     @Override
     public final Collection<UserToken> saveAll(final Collection<UserToken> tokens) {
-        final Collection<UserTokenEntity> toSave;
-        final Collection<UserTokenEntity> saved;
-        final Collection<UserToken>       created;
-        final Map<String, Long>           userIdsByUsername;
-        final Map<String, Long>           tokenIdsByToken;
-        final Collection<UserToken>       uniqueTokens;
+        final Collection<UserTokenEntity>  toSave;
+        final Collection<UserTokenEntity>  saved;
+        final Collection<UserToken>        created;
+        final Map<String, Long>            userIdsByUsername;
+        final Map<String, UserTokenEntity> existingTokens;
+        final Map<String, UserToken>       uniqueTokens;
 
         log.trace("Saving multiple tokens");
 
         // TODO: maybe this should go the service
         uniqueTokens = tokens.stream()
-            .collect(Collectors.toMap(UserToken::token, t -> t, (first, duplicate) -> first, LinkedHashMap::new))
-            .values();
+            .collect(Collectors.toMap(UserToken::token, t -> t, (first, duplicate) -> first, LinkedHashMap::new));
 
-        userIdsByUsername = loadUserIds(uniqueTokens);
-        tokenIdsByToken = loadTokenIds(uniqueTokens);
+        userIdsByUsername = loadUserIds(uniqueTokens.values());
+        existingTokens = loadTokens(uniqueTokens.keySet());
 
-        toSave = uniqueTokens.stream()
-            .map(t -> toEntity(t, userIdsByUsername.get(t.username()), tokenIdsByToken.get(t.token())))
+        toSave = uniqueTokens.values()
+            .stream()
+            .map(t -> toEntity(t, userIdsByUsername.get(t.username()), existingTokens.get(t.token())))
             .toList();
 
         saved = userTokenSpringRepository.saveAll(toSave);
         created = saved.stream()
-            .map(s -> uniqueTokens.stream()
-                .filter(t -> t.token()
-                    .equals(s.getToken()))
-                .findFirst()
-                .map(t -> new UserToken(t.username(), t.name(), s.getScope(), s.getToken(), s.getCreationDate(),
-                    s.getExpirationDate(), s.isConsumed(), s.isRevoked()))
-                .orElseThrow())
+            .map(entity -> UserTokenEntityMapper.toDomain(entity, uniqueTokens.get(entity.getToken())))
             .toList();
 
         log.trace("Saving multiple tokens: {}", created);
@@ -202,15 +192,10 @@ public final class JpaUserTokenRepository implements UserTokenRepository {
         return created;
     }
 
-    private final Map<String, Long> loadTokenIds(final Collection<UserToken> tokens) {
-        final Collection<String> tokenCodes = tokens.stream()
-            .map(UserToken::token)
-            .distinct()
-            .toList();
-
+    private final Map<String, UserTokenEntity> loadTokens(final Collection<String> tokenCodes) {
         return userTokenSpringRepository.findAllByTokenIn(tokenCodes)
             .stream()
-            .collect(Collectors.toMap(UserTokenEntity::getToken, UserTokenEntity::getId));
+            .collect(Collectors.toMap(UserTokenEntity::getToken, entity -> entity));
     }
 
     private final Map<String, Long> loadUserIds(final Collection<UserToken> tokens) {
@@ -227,13 +212,13 @@ public final class JpaUserTokenRepository implements UserTokenRepository {
             .collect(Collectors.toMap(UserEntity::getUsername, UserEntity::getId));
     }
 
-    private final UserTokenEntity toEntity(final UserToken token, final Long userId, final Long existingId) {
+    private final UserTokenEntity toEntity(final UserToken token, final Long userId, final UserTokenEntity existing) {
         final UserTokenEntity entity;
 
-        entity = UserTokenEntityMapper.toEntity(token);
-
+        entity = Optional.ofNullable(existing)
+            .orElseGet(UserTokenEntity::new);
+        UserTokenEntityMapper.toEntity(entity, token);
         entity.setUserId(userId);
-        entity.setId(existingId);
 
         return entity;
     }

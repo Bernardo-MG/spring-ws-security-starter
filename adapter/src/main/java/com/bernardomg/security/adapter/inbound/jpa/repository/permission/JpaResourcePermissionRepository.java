@@ -26,8 +26,10 @@ package com.bernardomg.security.adapter.inbound.jpa.repository.permission;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -115,17 +117,31 @@ public final class JpaResourcePermissionRepository implements ResourcePermission
 
     @Override
     public final Collection<ResourcePermission> saveAll(final Collection<ResourcePermission> permissions) {
-        final List<ResourcePermissionEntity> entities;
-        final List<ResourcePermissionEntity> created;
-        final Collection<ResourcePermission> saved;
+        final Collection<String>                                resources;
+        final Collection<String>                                actions;
+        final Map<ResourcePermission, ResourcePermissionEntity> existing;
+        final List<ResourcePermissionEntity>                    entities;
+        final List<ResourcePermissionEntity>                    created;
+        final Collection<ResourcePermission>                    saved;
 
         log.debug("Saving resource permissions {}", permissions);
 
-        entities = permissions.stream()
-            .map(ResourcePermissionEntityMapper::toEntity)
+        resources = permissions.stream()
+            .map(ResourcePermission::resource)
+            .distinct()
             .toList();
-        // TODO: do a single query
-        entities.forEach(this::loadId);
+        actions = permissions.stream()
+            .map(ResourcePermission::action)
+            .distinct()
+            .toList();
+        existing = resourcePermissionSpringRepository.findByResourceInAndActionIn(resources, actions)
+            .stream()
+            .collect(Collectors.toMap(ResourcePermissionEntityMapper::toDomain, entity -> entity));
+
+        entities = permissions.stream()
+            .map(permission -> Optional.ofNullable(existing.get(permission))
+                .orElseGet(() -> ResourcePermissionEntityMapper.toEntity(permission)))
+            .toList();
 
         created = resourcePermissionSpringRepository.saveAll(entities);
 
@@ -136,16 +152,6 @@ public final class JpaResourcePermissionRepository implements ResourcePermission
         log.debug("Saved resource permissions {}", saved);
 
         return saved;
-    }
-
-    private final void loadId(final ResourcePermissionEntity entity) {
-        final Optional<ResourcePermissionEntity> existing;
-
-        existing = resourcePermissionSpringRepository.findByResourceAndAction(entity.getResource(), entity.getAction());
-        if (existing.isPresent()) {
-            entity.setId(existing.get()
-                .getId());
-        }
     }
 
 }
