@@ -41,6 +41,7 @@ import com.bernardomg.pagination.domain.Sorting;
 import com.bernardomg.pagination.springframework.SpringPagination;
 import com.bernardomg.security.adapter.inbound.jpa.model.user.UserEntity;
 import com.bernardomg.security.adapter.inbound.jpa.model.user.UserTokenEntity;
+import com.bernardomg.security.domain.user.exception.MissingUsernameException;
 import com.bernardomg.security.domain.user.model.UserToken;
 import com.bernardomg.security.domain.user.repository.UserTokenRepository;
 
@@ -137,7 +138,7 @@ public final class JpaUserTokenRepository implements UserTokenRepository {
     @Override
     public final UserToken save(final UserToken token) {
         final Optional<UserTokenEntity> existing;
-        final Optional<UserEntity>      existingUser;
+        final Long                      userId;
         final UserTokenEntity           entity;
         final UserTokenEntity           saved;
         final UserToken                 created;
@@ -145,10 +146,14 @@ public final class JpaUserTokenRepository implements UserTokenRepository {
         log.trace("Saving token");
 
         existing = userTokenSpringRepository.findByToken(token.token());
-        existingUser = userSpringRepository.findByUsername(token.username());
+        userId = userSpringRepository.findByUsername(token.username())
+            .map(UserEntity::getId)
+            .orElseThrow(() -> {
+                log.error("Missing username {}", token.username());
+                return new MissingUsernameException(token.username());
+            });
 
-        entity = toEntity(token, existingUser.map(UserEntity::getId)
-            .orElse(null), existing.orElse(null));
+        entity = toEntity(token, userId, existing.orElse(null));
 
         saved = userTokenSpringRepository.save(entity);
 
@@ -200,6 +205,7 @@ public final class JpaUserTokenRepository implements UserTokenRepository {
 
     private final Map<String, Long> loadUserIds(final Collection<UserToken> tokens) {
         final Collection<String> usernames;
+        final Map<String, Long>  userIds;
 
         usernames = tokens.stream()
             .map(UserToken::username)
@@ -207,9 +213,20 @@ public final class JpaUserTokenRepository implements UserTokenRepository {
             .distinct()
             .toList();
 
-        return userSpringRepository.findAllByUsernameIn(usernames)
+        userIds = userSpringRepository.findAllByUsernameIn(usernames)
             .stream()
             .collect(Collectors.toMap(UserEntity::getUsername, UserEntity::getId));
+
+        tokens.stream()
+            .map(UserToken::username)
+            .filter(username -> !userIds.containsKey(username))
+            .findFirst()
+            .ifPresent(username -> {
+                log.error("Missing username {}", username);
+                throw new MissingUsernameException(username);
+            });
+
+        return userIds;
     }
 
     private final UserTokenEntity toEntity(final UserToken token, final Long userId, final UserTokenEntity existing) {

@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
@@ -39,7 +40,11 @@ import com.bernardomg.pagination.domain.Page;
 import com.bernardomg.pagination.domain.Pagination;
 import com.bernardomg.pagination.domain.Sorting;
 import com.bernardomg.pagination.springframework.SpringPagination;
+import com.bernardomg.security.adapter.inbound.jpa.model.permission.ActionEntity;
+import com.bernardomg.security.adapter.inbound.jpa.model.permission.ResourceEntity;
 import com.bernardomg.security.adapter.inbound.jpa.model.permission.ResourcePermissionEntity;
+import com.bernardomg.security.domain.permission.exception.MissingActionException;
+import com.bernardomg.security.domain.permission.exception.MissingResourceException;
 import com.bernardomg.security.domain.permission.model.ResourcePermission;
 import com.bernardomg.security.domain.permission.repository.ResourcePermissionRepository;
 
@@ -56,15 +61,22 @@ public final class JpaResourcePermissionRepository implements ResourcePermission
     private static final Logger                      log = LoggerFactory
         .getLogger(JpaResourcePermissionRepository.class);
 
+    private final ActionSpringRepository             actionSpringRepository;
+
     /**
-     * Resource permissions repository. Used not only to return the permissions, but also to validate they exist.
+     * Resource permissions repository.
      */
     private final ResourcePermissionSpringRepository resourcePermissionSpringRepository;
 
-    public JpaResourcePermissionRepository(final ResourcePermissionSpringRepository resourcePermissionSpringRepo) {
+    private final ResourceSpringRepository           resourceSpringRepository;
+
+    public JpaResourcePermissionRepository(final ResourcePermissionSpringRepository resourcePermissionSpringRepo,
+            final ActionSpringRepository actionSpringRepo, final ResourceSpringRepository resourceSpringRepo) {
         super();
 
         resourcePermissionSpringRepository = Objects.requireNonNull(resourcePermissionSpringRepo);
+        actionSpringRepository = Objects.requireNonNull(actionSpringRepo);
+        resourceSpringRepository = Objects.requireNonNull(resourceSpringRepo);
     }
 
     @Override
@@ -134,6 +146,9 @@ public final class JpaResourcePermissionRepository implements ResourcePermission
             .map(ResourcePermission::action)
             .distinct()
             .toList();
+        validateResources(resources);
+        validateActions(actions);
+
         existing = resourcePermissionSpringRepository.findByResourceInAndActionIn(resources, actions)
             .stream()
             .collect(Collectors.toMap(ResourcePermissionEntityMapper::toDomain, entity -> entity));
@@ -152,6 +167,40 @@ public final class JpaResourcePermissionRepository implements ResourcePermission
         log.debug("Saved resource permissions {}", saved);
 
         return saved;
+    }
+
+    private final void validateActions(final Collection<String> actions) {
+        final Set<String> existing;
+
+        existing = actionSpringRepository.findByNameIn(actions)
+            .stream()
+            .map(ActionEntity::getName)
+            .collect(Collectors.toSet());
+
+        actions.stream()
+            .filter(action -> !existing.contains(action))
+            .findFirst()
+            .ifPresent(action -> {
+                log.error("Missing action {}", action);
+                throw new MissingActionException(action);
+            });
+    }
+
+    private final void validateResources(final Collection<String> resources) {
+        final Set<String> existing;
+
+        existing = resourceSpringRepository.findByNameIn(resources)
+            .stream()
+            .map(ResourceEntity::getName)
+            .collect(Collectors.toSet());
+
+        resources.stream()
+            .filter(action -> !existing.contains(action))
+            .findFirst()
+            .ifPresent(resource -> {
+                log.error("Missing resource {}", resource);
+                throw new MissingResourceException(resource);
+            });
     }
 
 }

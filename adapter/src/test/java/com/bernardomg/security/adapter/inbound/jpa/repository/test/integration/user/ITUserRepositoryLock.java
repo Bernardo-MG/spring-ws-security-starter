@@ -4,6 +4,7 @@ package com.bernardomg.security.adapter.inbound.jpa.repository.test.integration.
 import java.util.List;
 
 import org.assertj.core.api.Assertions;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,11 +16,12 @@ import com.bernardomg.security.adapter.test.config.user.annotation.EnabledUserWi
 import com.bernardomg.security.adapter.test.config.user.factory.UserConstants;
 import com.bernardomg.security.adapter.test.config.user.factory.UserEntities;
 import com.bernardomg.security.adapter.test.config.user.factory.Users;
+import com.bernardomg.security.domain.user.exception.MissingUsernameException;
 import com.bernardomg.security.domain.user.model.User;
 import com.bernardomg.security.domain.user.repository.UserRepository;
 
 @IntegrationTest
-@DisplayName("UserRepository - lock")
+@DisplayName("JpaUserRepository - lock")
 class ITUserRepositoryLock {
 
     @Autowired
@@ -29,17 +31,17 @@ class ITUserRepositoryLock {
     private UserSpringRepository userSpringRepository;
 
     @Test
-    @DisplayName("When locking a nonexistent user, then an empty user is returned")
-    void testLock_NoData_Returned() {
-        final User updated;
+    @DisplayName("When locking a nonexistent user, then an exception is thrown")
+    void testLock_MissingUser() {
+        final ThrowingCallable action;
 
         // WHEN
-        updated = repository.lock(UserConstants.USERNAME);
+        action = () -> repository.lock(UserConstants.USERNAME);
 
         // THEN
-        Assertions.assertThat(updated.username())
-            .as("user")
-            .isNull();
+        Assertions.assertThatThrownBy(action)
+            .as("The missing user is reported")
+            .isInstanceOf(MissingUsernameException.class);
     }
 
     @Test
@@ -54,9 +56,11 @@ class ITUserRepositoryLock {
         // THEN
         entities = userSpringRepository.findAll();
         Assertions.assertThat(entities)
-            .as("users")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id", "password", "roles", "audit")
-            .containsExactly(UserEntities.locked());
+            .as("The updated user is persisted")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id", "password", "roles", "audit")
+            .isEqualTo(UserEntities.locked());
     }
 
     @Test
@@ -70,7 +74,7 @@ class ITUserRepositoryLock {
 
         // THEN
         Assertions.assertThat(user)
-            .as("user")
+            .as("The updated user is returned")
             .usingRecursiveComparison()
             .ignoringFields("audit", "roles.audit")
             .isEqualTo(Users.locked());

@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.List;
 
 import org.assertj.core.api.Assertions;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +20,8 @@ import com.bernardomg.security.adapter.test.config.permission.annotation.Resourc
 import com.bernardomg.security.adapter.test.config.permission.annotation.SinglePermission;
 import com.bernardomg.security.adapter.test.config.permission.factory.ResourcePermissionEntities;
 import com.bernardomg.security.adapter.test.config.permission.factory.ResourcePermissions;
+import com.bernardomg.security.domain.permission.exception.MissingActionException;
+import com.bernardomg.security.domain.permission.exception.MissingResourceException;
 import com.bernardomg.security.domain.permission.model.ResourcePermission;
 import com.bernardomg.security.domain.permission.repository.ResourcePermissionRepository;
 
@@ -114,6 +117,63 @@ class ITResourcePermissionRepositorySave {
         Assertions.assertThat(saved)
             .as("The requested resource and action pairs are returned")
             .containsExactlyElementsOf(permissions);
+    }
+
+    @Test
+    @DisplayName("When saving a permission with a missing action, then an exception is thrown")
+    @DataResource
+    void testSaveAll_MissingAction() {
+        final ResourcePermission permission;
+        final ThrowingCallable   action;
+
+        // GIVEN
+        permission = ResourcePermissions.create();
+
+        // WHEN
+        action = () -> repository.saveAll(List.of(permission));
+
+        // THEN
+        Assertions.assertThatThrownBy(action)
+            .as("The missing action is reported")
+            .isInstanceOf(MissingActionException.class);
+    }
+
+    @Test
+    @DisplayName("When saving valid and invalid permissions, then no permission is persisted")
+    @DataResource
+    @CreateAction
+    void testSaveAll_MissingAction_NotPersisted() {
+        final Collection<ResourcePermission> permissions;
+
+        // GIVEN
+        permissions = List.of(ResourcePermissions.create(), ResourcePermissions.read());
+
+        // WHEN
+        Assertions.catchThrowable(() -> repository.saveAll(permissions));
+
+        // THEN
+        Assertions.assertThat(resourcePermissionSpringRepository.findAll())
+            .as("No permission is persisted when an action is missing")
+            .isEmpty();
+    }
+
+    @Test
+    @DisplayName("When saving a permission with a missing resource, then an exception is thrown")
+    @CreateAction
+    void testSaveAll_MissingResource() {
+        final ResourcePermission permission;
+        final ThrowingCallable   action;
+
+        // GIVEN
+        permission = ResourcePermissions.create();
+
+        // WHEN
+        action = () -> repository.saveAll(List.of(permission));
+
+        // THEN
+        Assertions.assertThatThrownBy(action)
+            .as("The missing resource is reported")
+            .isInstanceOf(MissingResourceException.class);
     }
 
     @Test

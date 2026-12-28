@@ -34,7 +34,7 @@ class ITUserRepositorySaveAudit {
         final Instant createdAt;
 
         // GIVEN
-        user = Users.nameChange();
+        user = Users.nameChangeWithoutRoles();
         createdAt = springRepository.findByUsername(user.username())
             .orElseThrow()
             .getAudit()
@@ -58,7 +58,7 @@ class ITUserRepositorySaveAudit {
         final User user;
 
         // GIVEN
-        user = Users.nameChange();
+        user = Users.nameChangeWithoutRoles();
 
         // WHEN
         repository.save(user);

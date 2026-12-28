@@ -4,6 +4,7 @@ package com.bernardomg.security.adapter.inbound.jpa.repository.test.integration.
 import java.util.List;
 
 import org.assertj.core.api.Assertions;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +17,7 @@ import com.bernardomg.security.adapter.test.config.user.annotation.EnabledUserWi
 import com.bernardomg.security.adapter.test.config.user.annotation.OnlyUser;
 import com.bernardomg.security.adapter.test.config.user.factory.UserEntities;
 import com.bernardomg.security.adapter.test.config.user.factory.Users;
+import com.bernardomg.security.domain.role.exception.MissingRoleException;
 import com.bernardomg.security.domain.user.model.User;
 import com.bernardomg.security.domain.user.repository.UserRepository;
 
@@ -76,57 +78,54 @@ class ITUserRepositorySave {
     }
 
     @Test
-    @DisplayName("When adding a new role to a user, then the user is updated")
-    @OnlyUser
-    void testSave_AddRoleRole_PersistedData() {
+    @DisplayName("When saving a user with a missing role, then an exception is thrown")
+    @EnabledUserWithRole
+    void testSave_MissingRole() {
         final User             user;
-        final List<UserEntity> entities;
+        final ThrowingCallable action;
 
         // GIVEN
         user = Users.addRole();
 
         // WHEN
-        repository.save(user);
+        action = () -> repository.save(user);
 
         // THEN
-        entities = userSpringRepository.findAll();
-        Assertions.assertThat(entities)
-            .as("When adding a new role to a user, then the user is updated")
-            .singleElement()
-            .usingRecursiveComparison()
-            .ignoringFields("id", "password", "audit", "roles.audit")
-            .isEqualTo(UserEntities.withoutRoles());
+        Assertions.assertThatThrownBy(action)
+            .as("The missing role is reported")
+            .isInstanceOf(MissingRoleException.class);
     }
 
     @Test
-    @DisplayName("When adding a new role to a user, then the updated user is returned")
-    @OnlyUser
-    void testSave_AddRoleRole_Returned() {
+    @DisplayName("When saving a user with a missing role, then the user is unchanged")
+    @EnabledUserWithRole
+    void testSave_MissingRole_Unchanged() {
         final User user;
-        final User created;
 
         // GIVEN
         user = Users.addRole();
 
         // WHEN
-        created = repository.save(user);
+        Assertions.catchThrowable(() -> repository.save(user));
 
         // THEN
-        Assertions.assertThat(created)
-            .as("When adding a new role to a user, then the updated user is returned")
+        Assertions.assertThat(userSpringRepository.findAll())
+            .as("The existing user and role are unchanged")
+            .singleElement()
             .usingRecursiveComparison()
-            .ignoringFields("audit", "roles.audit")
-            .isEqualTo(Users.withoutRoles());
+            .ignoringFields("id", "password", "audit", "roles.audit", "roles.permissions.id")
+            .isEqualTo(UserEntities.enabled());
     }
 
     @Test
     @DisplayName("When changing the user's name, then the user is persisted")
+    @OnlyUser
     void testSave_NameChange_PersistedData() {
         final User             user;
         final List<UserEntity> entities;
 
         // GIVEN
-        user = Users.nameChange();
+        user = Users.nameChangeWithoutRoles();
 
         // WHEN
         repository.save(user);
@@ -148,7 +147,7 @@ class ITUserRepositorySave {
         final List<UserEntity> entities;
 
         // GIVEN
-        user = Users.enabled();
+        user = Users.withoutRoles();
 
         // WHEN
         repository.save(user);
@@ -214,7 +213,7 @@ class ITUserRepositorySave {
         final User created;
 
         // GIVEN
-        user = Users.enabled();
+        user = Users.withoutRoles();
 
         // WHEN
         created = repository.save(user);

@@ -4,6 +4,7 @@ package com.bernardomg.security.adapter.inbound.jpa.repository.test.integration.
 import java.util.List;
 
 import org.assertj.core.api.Assertions;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,11 +16,12 @@ import com.bernardomg.security.adapter.test.config.annotation.IntegrationTest;
 import com.bernardomg.security.adapter.test.config.user.annotation.EnabledUserWithRole;
 import com.bernardomg.security.adapter.test.config.user.annotation.EnabledUserWithoutRole;
 import com.bernardomg.security.adapter.test.config.user.factory.UserEntities;
+import com.bernardomg.security.domain.account.exception.MissingAccountException;
 import com.bernardomg.security.domain.account.model.Account;
 import com.bernardomg.security.domain.account.repository.AccountRepository;
 
 @IntegrationTest
-@DisplayName("AccountRepository - save")
+@DisplayName("JpaUserAccountRepository - save")
 class ITAccountRepositorySave {
 
     @Autowired
@@ -27,6 +29,41 @@ class ITAccountRepositorySave {
 
     @Autowired
     private UserSpringRepository userSpringRepository;
+
+    @Test
+    @DisplayName("When saving an account for a nonexistent user, then an exception is thrown")
+    void testSave_MissingAccount() {
+        final Account          account;
+        final ThrowingCallable action;
+
+        // GIVEN
+        account = Accounts.nameChange();
+
+        // WHEN
+        action = () -> repository.save(account);
+
+        // THEN
+        Assertions.assertThatThrownBy(action)
+            .as("The missing account is reported")
+            .isInstanceOf(MissingAccountException.class);
+    }
+
+    @Test
+    @DisplayName("When saving an account for a nonexistent user, then nothing is persisted")
+    void testSave_MissingAccount_NotPersisted() {
+        final Account account;
+
+        // GIVEN
+        account = Accounts.nameChange();
+
+        // WHEN
+        Assertions.catchThrowable(() -> repository.save(account));
+
+        // THEN
+        Assertions.assertThat(userSpringRepository.findAll())
+            .as("No user is persisted")
+            .isEmpty();
+    }
 
     @Test
     @DisplayName("When changing the name, then the data is persisted")
@@ -45,9 +82,11 @@ class ITAccountRepositorySave {
         users = userSpringRepository.findAll();
 
         Assertions.assertThat(users)
-            .as("users")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id", "roles.permissions.id", "audit")
-            .containsExactly(UserEntities.nameChange());
+            .as("The account name is persisted")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id", "roles.permissions.id", "audit")
+            .isEqualTo(UserEntities.nameChange());
     }
 
     @Test
@@ -65,46 +104,8 @@ class ITAccountRepositorySave {
 
         // THEN
         Assertions.assertThat(saved)
-            .as("account")
+            .as("The updated account is returned")
             .isEqualTo(Accounts.nameChange());
-    }
-
-    @Test
-    @DisplayName("When the user doesn't exist, then the account is not persisted")
-    void testSave_PersistedData() {
-        final List<UserEntity> users;
-        final Account          account;
-
-        // GIVEN
-        account = Accounts.nameChange();
-
-        // WHEN
-        repository.save(account);
-
-        // THEN
-        users = userSpringRepository.findAll();
-
-        Assertions.assertThat(users)
-            .as("users")
-            .isEmpty();
-    }
-
-    @Test
-    @DisplayName("When the user doesn't exist, then an empty account is returned")
-    void testSave_ReturnedData() {
-        final Account saved;
-        final Account account;
-
-        // GIVEN
-        account = Accounts.nameChange();
-
-        // WHEN
-        saved = repository.save(account);
-
-        // THEN
-        Assertions.assertThat(saved)
-            .as("account")
-            .isEqualTo(Accounts.empty());
     }
 
 }

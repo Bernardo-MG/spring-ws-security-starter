@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.assertj.core.api.Assertions;
 import org.assertj.core.api.InstanceOfAssertFactories;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +18,7 @@ import com.bernardomg.security.adapter.test.config.role.annotation.RoleWithCrudP
 import com.bernardomg.security.adapter.test.config.role.annotation.RoleWithoutPermissions;
 import com.bernardomg.security.adapter.test.config.role.factory.RoleEntities;
 import com.bernardomg.security.adapter.test.config.role.factory.Roles;
+import com.bernardomg.security.domain.permission.exception.MissingResourcePermissionException;
 import com.bernardomg.security.domain.role.model.Role;
 import com.bernardomg.security.domain.role.repository.RoleRepository;
 
@@ -78,48 +80,43 @@ class ITRoleRepositorySave {
     }
 
     @Test
-    @DisplayName("When saving an existing role with new permissions, then the role is updated")
+    @DisplayName("When saving a role with a missing permission, then an exception is thrown")
     @RoleWithoutPermissions
-    void testSave_AddPermissionsPermission_PersistedData() {
-        final List<RoleEntity> roles;
+    void testSave_MissingPermission() {
         final Role             role;
+        final ThrowingCallable action;
 
         // GIVEN
         role = Roles.withSinglePermission();
 
         // WHEN
-        repository.save(role);
+        action = () -> repository.save(role);
 
         // THEN
-        roles = springRepository.findAll();
-
-        Assertions.assertThat(roles)
-            .as("When saving an existing role with new permissions, then the role is updated")
-            .singleElement()
-            .usingRecursiveComparison()
-            .ignoringFields("id", "audit")
-            .isEqualTo(RoleEntities.withoutPermissions());
+        Assertions.assertThatThrownBy(action)
+            .as("The missing permission is reported")
+            .isInstanceOf(MissingResourcePermissionException.class);
     }
 
     @Test
-    @DisplayName("When saving an existing role with new permissions, then the updated role is returned")
+    @DisplayName("When saving a role with a missing permission, then the role is unchanged")
     @RoleWithoutPermissions
-    void testSave_AddPermissionsPermission_ReturnedData() {
-        final Role saved;
+    void testSave_MissingPermission_Unchanged() {
         final Role role;
 
         // GIVEN
         role = Roles.withSinglePermission();
 
         // WHEN
-        saved = repository.save(role);
+        Assertions.catchThrowable(() -> repository.save(role));
 
         // THEN
-        Assertions.assertThat(saved)
-            .as("When saving an existing role with new permissions, then the updated role is returned")
+        Assertions.assertThat(springRepository.findAll())
+            .as("The existing role is unchanged")
+            .singleElement()
             .usingRecursiveComparison()
-            .ignoringFields("audit")
-            .isEqualTo(Roles.withoutPermissions());
+            .ignoringFields("id", "audit")
+            .isEqualTo(RoleEntities.withoutPermissions());
     }
 
     @Test

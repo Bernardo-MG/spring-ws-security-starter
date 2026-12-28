@@ -111,7 +111,7 @@ public final class DefaultRoleService implements RoleService {
         for (final ResourcePermission permission : role.permissions()) {
             if (!resourcePermissionRepository.exists(permission.resource(), permission.action())) {
                 // TODO: send all missing in a single exception
-                throw new MissingResourcePermissionException(role.name());
+                throw new MissingResourcePermissionException(permission.resource() + ":" + permission.action());
             }
         }
 
@@ -193,7 +193,7 @@ public final class DefaultRoleService implements RoleService {
         for (final ResourcePermission permission : role.permissions()) {
             if (!resourcePermissionRepository.exists(permission.resource(), permission.action())) {
                 // TODO: send all missing in a single exception
-                throw new MissingResourcePermissionException(role.name());
+                throw new MissingResourcePermissionException(permission.resource() + ":" + permission.action());
             }
         }
 

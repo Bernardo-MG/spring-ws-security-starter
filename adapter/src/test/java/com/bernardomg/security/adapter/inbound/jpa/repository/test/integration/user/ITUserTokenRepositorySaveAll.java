@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.List;
 
 import org.assertj.core.api.Assertions;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +17,7 @@ import com.bernardomg.security.adapter.test.config.token.annotation.ActiveToken;
 import com.bernardomg.security.adapter.test.config.user.annotation.EnabledUserWithoutRole;
 import com.bernardomg.security.adapter.test.config.user.factory.UserTokenEntities;
 import com.bernardomg.security.adapter.test.config.user.factory.UserTokens;
+import com.bernardomg.security.domain.user.exception.MissingUsernameException;
 import com.bernardomg.security.domain.user.model.UserToken;
 import com.bernardomg.security.domain.user.repository.UserTokenRepository;
 
@@ -130,6 +132,61 @@ class ITUserTokenRepositorySaveAll {
             .usingRecursiveComparison()
             .ignoringFields("id")
             .isEqualTo(UserTokenEntities.revoked());
+    }
+
+    @Test
+    @DisplayName("When saving a token for a nonexistent user, then an exception is thrown")
+    void testSaveAll_MissingUser() {
+        final UserToken        token;
+        final ThrowingCallable action;
+
+        // GIVEN
+        token = UserTokens.valid();
+
+        // WHEN
+        action = () -> repository.saveAll(List.of(token));
+
+        // THEN
+        Assertions.assertThatThrownBy(action)
+            .as("The missing token owner is reported")
+            .isInstanceOf(MissingUsernameException.class);
+    }
+
+    @Test
+    @DisplayName("When saving tokens with a valid and a missing owner, then an exception is thrown")
+    @EnabledUserWithoutRole
+    void testSaveAll_MixedOwners_MissingUser() {
+        final Collection<UserToken> tokens;
+        final ThrowingCallable      action;
+
+        // GIVEN
+        tokens = List.of(UserTokens.valid(), UserTokens.alternativeOwner());
+
+        // WHEN
+        action = () -> repository.saveAll(tokens);
+
+        // THEN
+        Assertions.assertThatThrownBy(action)
+            .as("The missing token owner is reported")
+            .isInstanceOf(MissingUsernameException.class);
+    }
+
+    @Test
+    @DisplayName("When saving tokens with a valid and a missing owner, then no token is persisted")
+    @EnabledUserWithoutRole
+    void testSaveAll_MixedOwners_NotPersisted() {
+        final Collection<UserToken> tokens;
+
+        // GIVEN
+        tokens = List.of(UserTokens.valid(), UserTokens.alternativeOwner());
+
+        // WHEN
+        Assertions.catchThrowable(() -> repository.saveAll(tokens));
+
+        // THEN
+        Assertions.assertThat(springRepository.findAll())
+            .as("No token is persisted when an owner is missing")
+            .isEmpty();
     }
 
     @Test

@@ -42,6 +42,7 @@ import com.bernardomg.pagination.springframework.SpringPagination;
 import com.bernardomg.security.adapter.inbound.jpa.model.permission.ResourcePermissionEntity;
 import com.bernardomg.security.adapter.inbound.jpa.model.role.RoleEntity;
 import com.bernardomg.security.adapter.inbound.jpa.repository.permission.ResourcePermissionSpringRepository;
+import com.bernardomg.security.domain.permission.exception.MissingResourcePermissionException;
 import com.bernardomg.security.domain.permission.model.ResourcePermission;
 import com.bernardomg.security.domain.role.filter.RoleFilter;
 import com.bernardomg.security.domain.role.model.Role;
@@ -192,7 +193,11 @@ public final class JpaRoleRepository implements RoleRepository {
         // TODO: move to mapper
 
         return resourcePermissionSpringRepository.findByResourceAndAction(permission.resource(), permission.action())
-            .orElse(null);
+            .orElseThrow(() -> {
+                final String permissionName = permission.resource() + ":" + permission.action();
+                log.error("Missing permission {}", permissionName);
+                return new MissingResourcePermissionException(permissionName);
+            });
     }
 
     private final void updateEntity(final RoleEntity entity, final Role role) {
@@ -201,7 +206,6 @@ public final class JpaRoleRepository implements RoleRepository {
         permissions = role.permissions()
             .stream()
             .map(this::toEntity)
-            .filter(Objects::nonNull)
             .collect(Collectors.toCollection(ArrayList::new));
         RoleEntityMapper.toEntity(entity, role, permissions);
     }
