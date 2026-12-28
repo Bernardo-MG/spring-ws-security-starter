@@ -2,7 +2,6 @@
 package com.bernardomg.security.adapter.outbound.rest.user.model;
 
 import java.util.List;
-import java.util.Optional;
 
 import com.bernardomg.pagination.domain.Page;
 import com.bernardomg.pagination.domain.Sorting.Direction;
@@ -24,14 +23,6 @@ public final class UserTokenDtoMapper {
     public static UserToken toDomain(final UserTokenChangeDto userTokenChangeDto, final String token) {
         return new UserToken("", "", "", token, null, userTokenChangeDto.getExpirationDate(), null,
             userTokenChangeDto.getRevoked());
-    }
-
-    public static final UserTokenResponseDto toResponseDto(final Optional<UserToken> userToken) {
-        final UserTokenDto content;
-
-        content = userToken.map(UserTokenDtoMapper::toDto)
-            .orElse(null);
-        return new UserTokenResponseDto().content(content);
     }
 
     public static final UserTokenPageResponseDto toResponseDto(final Page<UserToken> page) {

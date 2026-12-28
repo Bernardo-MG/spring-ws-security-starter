@@ -23,7 +23,7 @@ import com.bernardomg.security.usecase.test.role.config.factory.RoleConstants;
 import com.bernardomg.security.usecase.test.role.config.factory.Roles;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("DefaultRoleService - get one")
+@DisplayName("DefaultRoleService - getOne")
 class TestDefaultRoleServiceGetOne {
 
     @Mock
@@ -38,20 +38,21 @@ class TestDefaultRoleServiceGetOne {
     @Test
     @DisplayName("When the role exists, then it is returned")
     void testGetOne() {
-        final Optional<Role> existing;
-        final Optional<Role> role;
+        final Role existing;
+        final Role role;
 
         // GIVEN
-        existing = Optional.of(Roles.withPermissions());
-        given(roleRepository.findOne(RoleConstants.NAME)).willReturn(existing);
+        existing = Roles.withPermissions();
+        given(roleRepository.findOne(RoleConstants.NAME)).willReturn(Optional.of(existing));
 
         // WHEN
         role = service.getOne(RoleConstants.NAME);
 
         // THEN
         Assertions.assertThat(role)
-            .as("When the role exists, then it is returned (role)")
-            .contains(Roles.withPermissions());
+            .as("The existing role is returned")
+            .usingRecursiveComparison()
+            .isEqualTo(existing);
     }
 
     @Test
@@ -67,7 +68,7 @@ class TestDefaultRoleServiceGetOne {
 
         // THEN
         Assertions.assertThatThrownBy(action)
-            .as("When the role does not exist, then an exception is thrown (action)")
+            .as("The missing role is reported")
             .isInstanceOf(MissingRoleException.class);
     }
 

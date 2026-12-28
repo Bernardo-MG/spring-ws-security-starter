@@ -3,7 +3,6 @@ package com.bernardomg.security.adapter.outbound.rest.user.model;
 
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 
 import com.bernardomg.pagination.domain.Page;
 import com.bernardomg.pagination.domain.Sorting.Direction;
@@ -56,14 +55,6 @@ public final class UserDtoMapper {
 
         return User.newUser(userCreationDto.getUsername(), userCreationDto.getEmail(), userCreationDto.getName(),
             roles);
-    }
-
-    public static final UserResponseDto toResponseDto(final Optional<User> user) {
-        final UserDto content;
-
-        content = user.map(UserDtoMapper::toDto)
-            .orElse(null);
-        return new UserResponseDto().content(content);
     }
 
     public static final UserPageResponseDto toResponseDto(final Page<User> page) {

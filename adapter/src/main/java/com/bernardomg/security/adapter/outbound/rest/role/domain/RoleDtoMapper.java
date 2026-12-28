@@ -4,7 +4,6 @@ package com.bernardomg.security.adapter.outbound.rest.role.domain;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 import com.bernardomg.pagination.domain.Page;
@@ -66,11 +65,6 @@ public final class RoleDtoMapper {
         return new RoleDto().name(role.name())
             .permissions(permissions)
             .audit(toDto(role.audit()));
-    }
-
-    public static final RoleResponseDto toResponseDto(final Optional<Role> role) {
-        return new RoleResponseDto().content(role.map(RoleDtoMapper::toDto)
-            .orElse(null));
     }
 
     public static final RolePageResponseDto toResponseDto(final Page<Role> page) {

@@ -27,7 +27,6 @@ package com.bernardomg.security.usecase.role.service;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -156,16 +155,16 @@ public final class DefaultRoleService implements RoleService {
     }
 
     @Override
-    public final Optional<Role> getOne(final String role) {
-        final Optional<Role> read;
+    public final Role getOne(final String role) {
+        final Role read;
 
         log.trace("Reading role {}", role);
 
-        read = roleRepository.findOne(role);
-        if (read.isEmpty()) {
-            log.error("Missing role {}", role);
-            throw new MissingRoleException(role);
-        }
+        read = roleRepository.findOne(role)
+            .orElseThrow(() -> {
+                log.error("Missing role {}", role);
+                return new MissingRoleException(role);
+            });
 
         log.trace("Read role {}", role);
 

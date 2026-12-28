@@ -24,11 +24,10 @@
 
 package com.bernardomg.security.usecase.role.service;
 
-import java.util.Optional;
-
 import com.bernardomg.pagination.domain.Page;
 import com.bernardomg.pagination.domain.Pagination;
 import com.bernardomg.pagination.domain.Sorting;
+import com.bernardomg.security.domain.role.exception.MissingRoleException;
 import com.bernardomg.security.domain.role.filter.RoleFilter;
 import com.bernardomg.security.domain.role.model.Role;
 
@@ -72,13 +71,15 @@ public interface RoleService {
     public Page<Role> getAll(final RoleFilter sample, final Pagination pagination, final Sorting sorting);
 
     /**
-     * Returns the role for the received name, if it exists. Otherwise an empty {@code Optional} is returned.
+     * Returns the role for the received name.
      *
      * @param role
      *            name of the role to acquire
-     * @return an {@code Optional} with the role, if it exists, of an empty {@code Optional} otherwise
+     * @return the role
+     * @throws MissingRoleException
+     *             if the role does not exist
      */
-    public Optional<Role> getOne(final String role);
+    public Role getOne(final String role);
 
     /**
      * Updates the role for the received name with the received data.

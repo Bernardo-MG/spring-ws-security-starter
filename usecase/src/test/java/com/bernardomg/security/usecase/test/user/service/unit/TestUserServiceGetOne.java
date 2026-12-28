@@ -14,7 +14,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.bernardomg.event.emitter.EventEmitter;
 import com.bernardomg.security.domain.role.repository.RoleRepository;
 import com.bernardomg.security.domain.user.exception.MissingUsernameException;
 import com.bernardomg.security.domain.user.model.User;
@@ -22,15 +21,11 @@ import com.bernardomg.security.domain.user.repository.UserRepository;
 import com.bernardomg.security.usecase.password.encrypt.PasswordEncrypter;
 import com.bernardomg.security.usecase.test.user.config.factory.UserConstants;
 import com.bernardomg.security.usecase.test.user.config.factory.Users;
-import com.bernardomg.security.usecase.token.UserTokenStore;
 import com.bernardomg.security.usecase.user.service.DefaultUserService;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("DefaultUserService - get one")
+@DisplayName("DefaultUserService - getOne")
 class TestUserServiceGetOne {
-
-    @Mock
-    private EventEmitter       eventEmitter;
 
     @Mock
     private PasswordEncrypter  passwordEncrypter;
@@ -42,15 +37,12 @@ class TestUserServiceGetOne {
     private DefaultUserService service;
 
     @Mock
-    private UserTokenStore     tokenStore;
-
-    @Mock
     private UserRepository     userRepository;
 
     @Test
     @DisplayName("When the user exists, then it is returned")
     void testGetOne() {
-        final Optional<User> user;
+        final User user;
 
         // GIVEN
         given(userRepository.findOne(UserConstants.USERNAME)).willReturn(Optional.of(Users.enabled()));
@@ -60,8 +52,9 @@ class TestUserServiceGetOne {
 
         // THEN
         Assertions.assertThat(user)
-            .as("users")
-            .contains(Users.enabled());
+            .as("The existing user is returned")
+            .usingRecursiveComparison()
+            .isEqualTo(Users.enabled());
     }
 
     @Test
@@ -77,7 +70,7 @@ class TestUserServiceGetOne {
 
         // THEN
         Assertions.assertThatThrownBy(action)
-            .as("When the user does not exist, then an exception is thrown (action)")
+            .as("The missing user is reported")
             .isInstanceOf(MissingUsernameException.class);
     }
 

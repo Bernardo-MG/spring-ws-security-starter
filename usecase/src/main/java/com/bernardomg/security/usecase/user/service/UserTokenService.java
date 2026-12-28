@@ -24,11 +24,10 @@
 
 package com.bernardomg.security.usecase.user.service;
 
-import java.util.Optional;
-
 import com.bernardomg.pagination.domain.Page;
 import com.bernardomg.pagination.domain.Pagination;
 import com.bernardomg.pagination.domain.Sorting;
+import com.bernardomg.security.domain.user.exception.MissingUserTokenException;
 import com.bernardomg.security.domain.user.model.UserToken;
 
 /**
@@ -51,14 +50,15 @@ public interface UserTokenService {
     public Page<UserToken> getAll(final Pagination pagination, final Sorting sorting);
 
     /**
-     * Returns the user token for the received id, if it exists. Otherwise it is expected to throw an
-     * {@code InvalidIdException}.
+     * Returns the user token for the received token code.
      *
      * @param token
-     *            token of the user token to acquire
+     *            token code of the user token to acquire
      * @return the user token
+     * @throws MissingUserTokenException
+     *             if the user token does not exist
      */
-    public Optional<UserToken> getOne(final String token);
+    public UserToken getOne(final String token);
 
     /**
      * Applies a partial change to a user token.

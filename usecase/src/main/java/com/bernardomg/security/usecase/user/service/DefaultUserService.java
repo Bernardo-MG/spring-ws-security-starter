@@ -26,7 +26,6 @@ package com.bernardomg.security.usecase.user.service;
 
 import java.util.Collection;
 import java.util.Objects;
-import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -169,16 +168,16 @@ public final class DefaultUserService implements UserService {
     }
 
     @Override
-    public final Optional<User> getOne(final String username) {
-        final Optional<User> user;
+    public final User getOne(final String username) {
+        final User user;
 
         log.trace("Reading user {}", username);
 
-        user = userRepository.findOne(username);
-        if (user.isEmpty()) {
-            log.error("Missing user {}", username);
-            throw new MissingUsernameException(username);
-        }
+        user = userRepository.findOne(username)
+            .orElseThrow(() -> {
+                log.error("Missing user {}", username);
+                return new MissingUsernameException(username);
+            });
 
         log.trace("Read user {}", username);
 

@@ -25,7 +25,6 @@
 package com.bernardomg.security.adapter.outbound.rest.user.controller;
 
 import java.util.List;
-import java.util.Optional;
 
 import org.springframework.web.bind.annotation.RestController;
 
@@ -87,7 +86,7 @@ public class UserTokenController implements UserTokensApi {
     @Override
     @RequireResourceAuthorization(resource = "USER_TOKEN", action = Actions.READ)
     public UserTokenResponseDto getOneUserToken(final String token) {
-        final Optional<UserToken> userToken;
+        final UserToken userToken;
 
         userToken = service.getOne(token);
 

@@ -26,7 +26,6 @@ package com.bernardomg.security.usecase.user.service;
 
 import java.time.Instant;
 import java.util.Objects;
-import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -94,16 +93,16 @@ public final class SpringUserTokenService implements UserTokenService {
     }
 
     @Override
-    public final Optional<UserToken> getOne(final String token) {
-        final Optional<UserToken> userToken;
+    public final UserToken getOne(final String token) {
+        final UserToken userToken;
 
         log.trace("Reading token {}", token);
 
-        userToken = userTokenRepository.findOne(token);
-        if (userToken.isEmpty()) {
-            log.error("Missing user token {}", token);
-            throw new MissingUserTokenException(token);
-        }
+        userToken = userTokenRepository.findOne(token)
+            .orElseThrow(() -> {
+                log.error("Missing user token {}", token);
+                return new MissingUserTokenException(token);
+            });
 
         log.trace("Read token {}", token);
 
