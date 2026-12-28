@@ -112,6 +112,30 @@ class TestUserServiceUpdate {
     }
 
     @Test
+    @DisplayName("When a user has existing and missing roles, then the missing role is reported")
+    void testUpdate_MixedRoles_MissingRole() {
+        final User                 user;
+        final ThrowingCallable     action;
+        final MissingRoleException exception;
+
+        // GIVEN
+        user = Users.addRole();
+
+        given(userRepository.findOne(UserConstants.USERNAME)).willReturn(Optional.of(Users.enabled()));
+        given(roleRepository.exists(RoleConstants.NAME)).willReturn(true);
+        given(roleRepository.exists(RoleConstants.ALTERNATIVE_NAME)).willReturn(false);
+
+        // WHEN
+        action = () -> service.update(user);
+        exception = Assertions.catchThrowableOfType(MissingRoleException.class, action);
+
+        // THEN
+        Assertions.assertThat(exception.getName())
+            .as("The missing role is identified")
+            .isEqualTo(RoleConstants.ALTERNATIVE_NAME);
+    }
+
+    @Test
     @DisplayName("When the role does not exist, then an exception is thrown")
     void testUpdate_NotExistingRole() {
         final ThrowingCallable action;

@@ -24,6 +24,7 @@
 
 package com.bernardomg.security.usecase.user.service;
 
+import java.util.Collection;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -112,13 +113,7 @@ public final class DefaultUserService implements UserService {
 
         log.trace("Creating user {} with email {} and name {}", user.username(), user.email(), user.name());
 
-        // Verify the roles exists
-        for (final Role role : user.roles()) {
-            if (!roleRepository.exists(role.name())) {
-                log.error("Missing role {}", role.name());
-                throw new MissingRoleException(role.name());
-            }
-        }
+        validateRoles(user.roles());
 
         toCreate = User.newUser(user.username()
             .trim()
@@ -205,13 +200,7 @@ public final class DefaultUserService implements UserService {
                 throw new MissingUsernameException(user.username());
             });
 
-        // Verify the roles exists
-        for (final Role role : user.roles()) {
-            if (!roleRepository.exists(role.name())) {
-                log.error("Missing role {}", role.name());
-                throw new MissingRoleException(role.name());
-            }
-        }
+        validateRoles(user.roles());
 
         validatorUpdateUser.validate(user);
 
@@ -224,6 +213,17 @@ public final class DefaultUserService implements UserService {
         log.trace("Updated user {} using data {}", user.username(), user);
 
         return updated;
+    }
+
+    private final void validateRoles(final Collection<Role> roles) {
+        roles.stream()
+            .map(Role::name)
+            .filter(name -> !roleRepository.exists(name))
+            .findFirst()
+            .ifPresent(name -> {
+                log.error("Missing role {}", name);
+                throw new MissingRoleException(name);
+            });
     }
 
 }

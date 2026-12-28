@@ -195,7 +195,7 @@ public final class JpaResourcePermissionRepository implements ResourcePermission
             .collect(Collectors.toSet());
 
         resources.stream()
-            .filter(action -> !existing.contains(action))
+            .filter(resource -> !existing.contains(resource))
             .findFirst()
             .ifPresent(resource -> {
                 log.error("Missing resource {}", resource);

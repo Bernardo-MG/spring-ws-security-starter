@@ -32,7 +32,7 @@ import com.bernardomg.validation.domain.model.FieldFailure;
 import com.bernardomg.validation.test.assertion.ValidationAssertions;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("DefaultUserOnboardingService - invite user")
+@DisplayName("DefaultUserOnboardingService - inviteUser")
 class TestUserOnboardingServiceInviteUser {
 
     @Mock
@@ -159,6 +159,29 @@ class TestUserOnboardingServiceInviteUser {
         failure = new FieldFailure("invalid", "email", "email.invalid", "abc");
 
         ValidationAssertions.assertThatFieldFails(action, failure);
+    }
+
+    @Test
+    @DisplayName("When a user has existing and missing roles, then the missing role is reported")
+    void testInviteUser_MixedRoles_MissingRole() {
+        final User                 user;
+        final ThrowingCallable     action;
+        final MissingRoleException exception;
+
+        // GIVEN
+        user = Users.addRole();
+
+        given(roleRepository.exists(RoleConstants.NAME)).willReturn(true);
+        given(roleRepository.exists(RoleConstants.ALTERNATIVE_NAME)).willReturn(false);
+
+        // WHEN
+        action = () -> service.inviteUser(user);
+        exception = Assertions.catchThrowableOfType(MissingRoleException.class, action);
+
+        // THEN
+        Assertions.assertThat(exception.getName())
+            .as("The missing role is identified")
+            .isEqualTo(RoleConstants.ALTERNATIVE_NAME);
     }
 
     @Test

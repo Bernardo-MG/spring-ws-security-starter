@@ -24,6 +24,7 @@
 
 package com.bernardomg.security.usecase.role.service;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -107,13 +108,7 @@ public final class DefaultRoleService implements RoleService {
 
         log.trace("Creating role {} with permissions {}", role.name(), role.permissions());
 
-        // Verify the permissions exists
-        for (final ResourcePermission permission : role.permissions()) {
-            if (!resourcePermissionRepository.exists(permission.resource(), permission.action())) {
-                // TODO: send all missing in a single exception
-                throw new MissingResourcePermissionException(permission.resource() + ":" + permission.action());
-            }
-        }
+        validatePermissions(role.permissions());
 
         validatorCreate.validate(role);
 
@@ -189,15 +184,7 @@ public final class DefaultRoleService implements RoleService {
             throw new MissingRoleException(role.name());
         }
 
-        // Verify the permissions exists
-        for (final ResourcePermission permission : role.permissions()) {
-            if (!resourcePermissionRepository.exists(permission.resource(), permission.action())) {
-                // TODO: send all missing in a single exception
-                throw new MissingResourcePermissionException(permission.resource() + ":" + permission.action());
-            }
-        }
-
-        // Verify the permissions exist
+        validatePermissions(role.permissions());
 
         validatorUpdate.validate(role);
 
@@ -206,6 +193,18 @@ public final class DefaultRoleService implements RoleService {
         log.trace("Updated role {} using data {}", role.name(), role);
 
         return updated;
+    }
+
+    private final void validatePermissions(final Collection<ResourcePermission> permissions) {
+        permissions.stream()
+            .filter(permission -> !resourcePermissionRepository.exists(permission.resource(), permission.action()))
+            .findFirst()
+            .ifPresent(permission -> {
+                // TODO: send all missing in a single exception
+                final String permissionName = permission.resource() + ":" + permission.action();
+                log.error("Missing permission {}", permissionName);
+                throw new MissingResourcePermissionException(permissionName);
+            });
     }
 
 }
