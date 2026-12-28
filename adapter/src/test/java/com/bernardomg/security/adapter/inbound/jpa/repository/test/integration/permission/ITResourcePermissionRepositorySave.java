@@ -36,6 +36,49 @@ class ITResourcePermissionRepositorySave {
     private ResourcePermissionSpringRepository resourcePermissionSpringRepository;
 
     @Test
+    @DisplayName("When a new permission is supplied twice, then it is persisted once")
+    @DataResource
+    @CreateAction
+    void testSaveAll_Duplicate_Persisted() {
+        final ResourcePermission permission;
+
+        // GIVEN
+        permission = ResourcePermissions.create();
+
+        // WHEN
+        repository.saveAll(List.of(permission, permission));
+
+        // THEN
+        Assertions.assertThat(resourcePermissionSpringRepository.findAll())
+            .as("Only one permission is persisted")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id")
+            .isEqualTo(ResourcePermissionEntities.create());
+    }
+
+    @Test
+    @DisplayName("When a new permission is supplied twice, then it is returned once")
+    @DataResource
+    @CreateAction
+    void testSaveAll_Duplicate_Returned() {
+        final Collection<ResourcePermission> created;
+        final ResourcePermission             permission;
+
+        // GIVEN
+        permission = ResourcePermissions.create();
+
+        // WHEN
+        created = repository.saveAll(List.of(permission, permission));
+
+        // THEN
+        Assertions.assertThat(created)
+            .as("Only one permission is returned")
+            .singleElement()
+            .isEqualTo(ResourcePermissions.create());
+    }
+
+    @Test
     @DisplayName("When no data is saved, then nothing is persisted")
     @ResourceAndActions
     void testSaveAll_Empty() {

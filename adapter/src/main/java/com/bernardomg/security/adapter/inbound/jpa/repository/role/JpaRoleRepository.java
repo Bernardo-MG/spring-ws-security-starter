@@ -24,8 +24,9 @@
 
 package com.bernardomg.security.adapter.inbound.jpa.repository.role;
 
-import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -41,6 +42,7 @@ import com.bernardomg.pagination.domain.Sorting;
 import com.bernardomg.pagination.springframework.SpringPagination;
 import com.bernardomg.security.adapter.inbound.jpa.model.permission.ResourcePermissionEntity;
 import com.bernardomg.security.adapter.inbound.jpa.model.role.RoleEntity;
+import com.bernardomg.security.adapter.inbound.jpa.repository.permission.ResourcePermissionEntityMapper;
 import com.bernardomg.security.adapter.inbound.jpa.repository.permission.ResourcePermissionSpringRepository;
 import com.bernardomg.security.domain.permission.exception.MissingResourcePermissionException;
 import com.bernardomg.security.domain.permission.model.ResourcePermission;
@@ -184,24 +186,47 @@ public final class JpaRoleRepository implements RoleRepository {
         return created;
     }
 
-    private final ResourcePermissionEntity toEntity(final ResourcePermission permission) {
-        // TODO: move to mapper
+    private final Collection<ResourcePermissionEntity>
+            loadPermissions(final Collection<ResourcePermission> permissions) {
+        final Collection<String>                                resources;
+        final Collection<String>                                actions;
+        final Map<ResourcePermission, ResourcePermissionEntity> existing;
 
-        return resourcePermissionSpringRepository.findByResourceAndAction(permission.resource(), permission.action())
-            .orElseThrow(() -> {
-                final String permissionName = permission.resource() + ":" + permission.action();
-                log.error("Missing permission {}", permissionName);
-                return new MissingResourcePermissionException(permissionName);
-            });
+        resources = permissions.stream()
+            .map(ResourcePermission::resource)
+            .distinct()
+            .toList();
+        actions = permissions.stream()
+            .map(ResourcePermission::action)
+            .distinct()
+            .toList();
+
+        existing = resourcePermissionSpringRepository.findByResourceInAndActionIn(resources, actions)
+            .stream()
+            .collect(Collectors.toMap(ResourcePermissionEntityMapper::toDomain, entity -> entity));
+
+        return permissions.stream()
+            .distinct()
+            .map(permission -> Optional.ofNullable(existing.get(permission))
+                .orElseThrow(() -> {
+                    final String permissionName = permission.resource() + ":" + permission.action();
+
+                    log.error("Missing permission {}", permissionName);
+                    return new MissingResourcePermissionException(permissionName);
+                }))
+            .toList();
     }
 
     private final void updateEntity(final RoleEntity entity, final Role role) {
         final Collection<ResourcePermissionEntity> permissions;
 
-        permissions = role.permissions()
-            .stream()
-            .map(this::toEntity)
-            .collect(Collectors.toCollection(ArrayList::new));
+        if (role.permissions()
+            .isEmpty()) {
+            permissions = List.of();
+        } else {
+            permissions = loadPermissions(role.permissions());
+        }
+
         RoleEntityMapper.toEntity(entity, role, permissions);
     }
 

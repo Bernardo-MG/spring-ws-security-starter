@@ -24,8 +24,9 @@
 
 package com.bernardomg.security.adapter.inbound.jpa.repository.user;
 
-import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -375,26 +376,37 @@ public final class JpaUserRepository implements UserRepository {
         return updatedAttempts;
     }
 
-    private final RoleEntity toEntity(final Role role) {
-        final Optional<RoleEntity> read;
+    private final Collection<RoleEntity> loadRoles(final Collection<Role> roles) {
+        final Collection<String>      names;
+        final Map<String, RoleEntity> existing;
 
-        // TODO: move to mapper
+        names = roles.stream()
+            .map(Role::name)
+            .distinct()
+            .toList();
 
-        read = roleSpringRepository.findByName(role.name());
+        existing = roleSpringRepository.findByNameIn(names)
+            .stream()
+            .collect(Collectors.toMap(RoleEntity::getName, entity -> entity));
 
-        return read.orElseThrow(() -> {
-            log.error("Missing role {}", role.name());
-            return new MissingRoleException(role.name());
-        });
+        return names.stream()
+            .map(name -> Optional.ofNullable(existing.get(name))
+                .orElseThrow(() -> {
+                    log.error("Missing role {}", name);
+                    return new MissingRoleException(name);
+                }))
+            .toList();
     }
 
     private final void updateEntity(final UserEntity entity, final User user) {
         final Collection<RoleEntity> roles;
 
-        roles = user.roles()
-            .stream()
-            .map(this::toEntity)
-            .collect(Collectors.toCollection(ArrayList::new));
+        if (user.roles()
+            .isEmpty()) {
+            roles = List.of();
+        } else {
+            roles = loadRoles(user.roles());
+        }
 
         UserEntityMapper.toEntity(entity, user, roles);
     }

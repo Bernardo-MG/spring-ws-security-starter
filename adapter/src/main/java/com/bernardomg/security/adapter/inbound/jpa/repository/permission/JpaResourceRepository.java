@@ -92,6 +92,7 @@ public final class JpaResourceRepository implements ResourceRepository {
             .collect(Collectors.toMap(ResourceEntity::getName, entity -> entity));
 
         entities = resources.stream()
+            .distinct()
             .map(value -> Optional.ofNullable(existing.get(value.name()))
                 .orElseGet(() -> ResourceEntityMapper.toEntity(value)))
             .toList();

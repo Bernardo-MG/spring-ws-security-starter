@@ -80,6 +80,48 @@ class ITRoleRepositorySave {
     }
 
     @Test
+    @DisplayName("When a role contains a duplicate permission, then the permission is persisted once")
+    @CrudPermissions
+    void testSave_DuplicatePermission_Persisted() {
+        final Role role;
+
+        // GIVEN
+        role = Roles.duplicatedPermission();
+
+        // WHEN
+        repository.save(role);
+
+        // THEN
+        Assertions.assertThat(springRepository.findAll())
+            .as("The role retains only one copy of the permission")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id", "permissions.id", "audit")
+            .isEqualTo(RoleEntities.withPermission());
+    }
+
+    @Test
+    @DisplayName("When a role contains a duplicate permission, then the permission is returned once")
+    @CrudPermissions
+    void testSave_DuplicatePermission_Returned() {
+        final Role role;
+        final Role saved;
+
+        // GIVEN
+        role = Roles.duplicatedPermission();
+
+        // WHEN
+        saved = repository.save(role);
+
+        // THEN
+        Assertions.assertThat(saved)
+            .as("The role contains only the requested permission")
+            .usingRecursiveComparison()
+            .ignoringFields("audit")
+            .isEqualTo(Roles.withSinglePermission());
+    }
+
+    @Test
     @DisplayName("When saving a role with a missing permission, then an exception is thrown")
     @RoleWithoutPermissions
     void testSave_MissingPermission() {

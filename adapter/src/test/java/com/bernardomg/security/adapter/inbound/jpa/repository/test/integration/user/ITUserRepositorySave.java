@@ -78,6 +78,48 @@ class ITUserRepositorySave {
     }
 
     @Test
+    @DisplayName("When a user contains a duplicate role, then the role is persisted once")
+    @EnabledUserWithRole
+    void testSave_DuplicateRole_Persisted() {
+        final User user;
+
+        // GIVEN
+        user = Users.duplicatedRole();
+
+        // WHEN
+        repository.save(user);
+
+        // THEN
+        Assertions.assertThat(userSpringRepository.findAll())
+            .as("The user retains only one copy of the role")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id", "password", "roles.permissions.id", "audit", "roles.audit")
+            .isEqualTo(UserEntities.enabled());
+    }
+
+    @Test
+    @DisplayName("When a user contains a duplicate role, then the role is returned once")
+    @EnabledUserWithRole
+    void testSave_DuplicateRole_Returned() {
+        final User user;
+        final User saved;
+
+        // GIVEN
+        user = Users.duplicatedRole();
+
+        // WHEN
+        saved = repository.save(user);
+
+        // THEN
+        Assertions.assertThat(saved)
+            .as("The user contains only one copy of the role")
+            .usingRecursiveComparison()
+            .ignoringFields("audit", "roles.audit")
+            .isEqualTo(Users.enabled());
+    }
+
+    @Test
     @DisplayName("When saving a user with a missing role, then an exception is thrown")
     @EnabledUserWithRole
     void testSave_MissingRole() {

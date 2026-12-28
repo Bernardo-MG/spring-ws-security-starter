@@ -30,6 +30,45 @@ class ITActionRepositorySave {
     private ActionRepository       repository;
 
     @Test
+    @DisplayName("When a new action is supplied twice, then it is persisted once")
+    void testSaveAll_Duplicate_Persisted() {
+        final Action action;
+
+        // GIVEN
+        action = Actions.create();
+
+        // WHEN
+        repository.saveAll(List.of(action, action));
+
+        // THEN
+        Assertions.assertThat(actionSpringRepository.findAll())
+            .as("Only one action is persisted")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id")
+            .isEqualTo(ActionEntities.create());
+    }
+
+    @Test
+    @DisplayName("When a new action is supplied twice, then it is returned once")
+    void testSaveAll_Duplicate_Returned() {
+        final Collection<Action> created;
+        final Action             action;
+
+        // GIVEN
+        action = Actions.create();
+
+        // WHEN
+        created = repository.saveAll(List.of(action, action));
+
+        // THEN
+        Assertions.assertThat(created)
+            .as("Only one action is returned")
+            .singleElement()
+            .isEqualTo(Actions.create());
+    }
+
+    @Test
     @DisplayName("When no data is saved, then nothing is persisted")
     void testSaveAll_Empty() {
         final Iterable<ActionEntity> actions;

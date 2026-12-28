@@ -154,6 +154,7 @@ public final class JpaResourcePermissionRepository implements ResourcePermission
             .collect(Collectors.toMap(ResourcePermissionEntityMapper::toDomain, entity -> entity));
 
         entities = permissions.stream()
+            .distinct()
             .map(permission -> Optional.ofNullable(existing.get(permission))
                 .orElseGet(() -> ResourcePermissionEntityMapper.toEntity(permission)))
             .toList();

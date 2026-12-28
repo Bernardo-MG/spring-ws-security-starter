@@ -92,6 +92,7 @@ public final class JpaActionRepository implements ActionRepository {
             .collect(Collectors.toMap(ActionEntity::getName, entity -> entity));
 
         entities = actions.stream()
+            .distinct()
             .map(value -> Optional.ofNullable(existing.get(value.name()))
                 .orElseGet(() -> ActionEntityMapper.toEntity(value)))
             .toList();

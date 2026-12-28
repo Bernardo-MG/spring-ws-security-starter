@@ -30,6 +30,45 @@ class ITResourceRepositorySave {
     private ResourceSpringRepository resourceSpringRepository;
 
     @Test
+    @DisplayName("When a new resource is supplied twice, then it is persisted once")
+    void testSaveAll_Duplicate_Persisted() {
+        final Resource resource;
+
+        // GIVEN
+        resource = Resources.data();
+
+        // WHEN
+        repository.saveAll(List.of(resource, resource));
+
+        // THEN
+        Assertions.assertThat(resourceSpringRepository.findAll())
+            .as("Only one resource is persisted")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id")
+            .isEqualTo(ResourceEntities.data());
+    }
+
+    @Test
+    @DisplayName("When a new resource is supplied twice, then it is returned once")
+    void testSaveAll_Duplicate_Returned() {
+        final Collection<Resource> created;
+        final Resource             resource;
+
+        // GIVEN
+        resource = Resources.data();
+
+        // WHEN
+        created = repository.saveAll(List.of(resource, resource));
+
+        // THEN
+        Assertions.assertThat(created)
+            .as("Only one resource is returned")
+            .singleElement()
+            .isEqualTo(Resources.data());
+    }
+
+    @Test
     @DisplayName("When no data is saved, then nothing is persisted")
     void testSaveAll_Empty() {
         final Iterable<ResourceEntity> resources;
