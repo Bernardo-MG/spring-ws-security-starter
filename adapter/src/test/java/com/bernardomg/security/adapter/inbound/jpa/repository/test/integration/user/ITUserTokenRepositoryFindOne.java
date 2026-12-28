@@ -17,7 +17,7 @@ import com.bernardomg.security.domain.user.model.UserToken;
 import com.bernardomg.security.domain.user.repository.UserTokenRepository;
 
 @IntegrationTest
-@DisplayName("UserTokenRepository - find one")
+@DisplayName("JpaUserTokenRepository - findOne")
 class ITUserTokenRepositoryFindOne {
 
     @Autowired
@@ -35,7 +35,7 @@ class ITUserTokenRepositoryFindOne {
 
         // THEN
         Assertions.assertThat(token)
-            .as("token")
+            .as("The matching token is returned")
             .contains(UserTokens.valid());
     }
 
@@ -49,7 +49,7 @@ class ITUserTokenRepositoryFindOne {
 
         // THEN
         Assertions.assertThat(token)
-            .as("token")
+            .as("No matching token is returned")
             .isEmpty();
     }
 

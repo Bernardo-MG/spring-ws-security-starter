@@ -26,6 +26,7 @@ package com.bernardomg.security.adapter.inbound.jpa.repository.user;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -86,7 +87,7 @@ public final class JpaUserTokenRepository implements UserTokenRepository {
 
         read = SpringPagination.toPage(page);
 
-        log.trace("Found all tokens with pagination {} and sorting {}: {}", pagination, sorting, read);
+        log.trace("Found all tokens with pagination {} and sorting {}", pagination, sorting);
 
         return read;
     }
@@ -97,12 +98,14 @@ public final class JpaUserTokenRepository implements UserTokenRepository {
 
         log.trace("Finding all tokens not revoked for {} in scope {}", username, scope);
 
-        read = userTokenSpringRepository.findAllDataByRevokedFalseAndUsernameAndScope(username, scope)
-            .stream()
-            .map(UserTokenEntityMapper::toDomain)
-            .toList();
+        read = userSpringRepository.findByUsername(username)
+            .map(user -> userTokenSpringRepository.findAllByUserIdAndScopeAndRevokedFalseOrderById(user.getId(), scope)
+                .stream()
+                .map(entity -> UserTokenEntityMapper.toDomain(entity, user))
+                .toList())
+            .orElseGet(List::of);
 
-        log.trace("Found all tokens not revoked for {} in scope {}: {}", username, scope, read);
+        log.trace("Found all tokens not revoked for {} in scope {}", username, scope);
 
         return read;
     }
@@ -113,10 +116,11 @@ public final class JpaUserTokenRepository implements UserTokenRepository {
 
         log.trace("Finding token");
 
-        read = userTokenSpringRepository.findDataByToken(token)
-            .map(UserTokenEntityMapper::toDomain);
+        read = userTokenSpringRepository.findByToken(token)
+            .flatMap(entity -> userSpringRepository.findById(entity.getUserId())
+                .map(user -> UserTokenEntityMapper.toDomain(entity, user)));
 
-        log.trace("Found token: {}", read);
+        log.trace("Found token: {}", read.isPresent());
 
         return read;
     }
@@ -130,7 +134,7 @@ public final class JpaUserTokenRepository implements UserTokenRepository {
         read = userTokenSpringRepository.findDataByTokenAndScope(token, scope)
             .map(UserTokenEntityMapper::toDomain);
 
-        log.trace("Found token in scope {}: {}", scope, read);
+        log.trace("Found token in scope {}: {}", scope, read.isPresent());
 
         return read;
     }
@@ -159,7 +163,7 @@ public final class JpaUserTokenRepository implements UserTokenRepository {
 
         created = UserTokenEntityMapper.toDomain(saved, token);
 
-        log.trace("Saved token: {}", created);
+        log.trace("Saved token");
 
         return created;
     }
@@ -192,7 +196,7 @@ public final class JpaUserTokenRepository implements UserTokenRepository {
             .map(entity -> UserTokenEntityMapper.toDomain(entity, uniqueTokens.get(entity.getToken())))
             .toList();
 
-        log.trace("Saving multiple tokens: {}", created);
+        log.trace("Saved {} tokens", created.size());
 
         return created;
     }

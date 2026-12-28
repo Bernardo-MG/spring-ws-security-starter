@@ -24,6 +24,7 @@
 
 package com.bernardomg.security.adapter.inbound.jpa.repository.user;
 
+import com.bernardomg.security.adapter.inbound.jpa.model.user.UserEntity;
 import com.bernardomg.security.adapter.inbound.jpa.model.user.UserTokenEntity;
 import com.bernardomg.security.domain.user.model.UserToken;
 
@@ -35,6 +36,11 @@ public final class UserTokenEntityMapper {
     public static final UserToken toDomain(final UserTokenData data) {
         return new UserToken(data.getUsername(), data.getName(), data.getScope(), data.getToken(),
             data.getCreationDate(), data.getExpirationDate(), data.isConsumed(), data.isRevoked());
+    }
+
+    public static final UserToken toDomain(final UserTokenEntity entity, final UserEntity user) {
+        return new UserToken(user.getUsername(), user.getName(), entity.getScope(), entity.getToken(),
+            entity.getCreationDate(), entity.getExpirationDate(), entity.isConsumed(), entity.isRevoked());
     }
 
     public static final UserToken toDomain(final UserTokenEntity entity, final UserToken token) {

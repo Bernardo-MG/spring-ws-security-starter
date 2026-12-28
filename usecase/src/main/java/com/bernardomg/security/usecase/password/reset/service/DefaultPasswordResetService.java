@@ -147,8 +147,8 @@ public final class DefaultPasswordResetService implements PasswordResetService {
         authorizePasswordChange(user);
 
         encodedPassword = passwordEncrypter.encrypt(password);
-        userRepository.resetPassword(user.username(), encodedPassword);
         tokenStore.consumeToken(token);
+        userRepository.resetPassword(user.username(), encodedPassword);
 
         log.trace("Changed password for {}", username);
     }

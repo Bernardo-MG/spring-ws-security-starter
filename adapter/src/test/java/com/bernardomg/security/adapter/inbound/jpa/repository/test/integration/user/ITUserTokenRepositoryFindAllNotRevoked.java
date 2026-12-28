@@ -19,7 +19,7 @@ import com.bernardomg.security.domain.user.model.UserToken;
 import com.bernardomg.security.domain.user.repository.UserTokenRepository;
 
 @IntegrationTest
-@DisplayName("UserTokenRepository - find all not revoked")
+@DisplayName("JpaUserTokenRepository - findAllNotRevoked")
 class ITUserTokenRepositoryFindAllNotRevoked {
 
     @Autowired
@@ -37,12 +37,29 @@ class ITUserTokenRepositoryFindAllNotRevoked {
 
         // THEN
         Assertions.assertThat(tokens)
-            .as("tokens")
-            .containsExactly(UserTokens.valid());
+            .as("The matching active token is returned")
+            .singleElement()
+            .usingRecursiveComparison()
+            .isEqualTo(UserTokens.valid());
     }
 
     @Test
-    @DisplayName("When no tokens exist in scope, then nothing is returned")
+    @DisplayName("When the user does not exist, then nothing is returned")
+    void testFindAllNotRevoked_MissingUser() {
+        final Collection<UserToken> tokens;
+
+        // WHEN
+        tokens = repository.findAllNotRevoked(UserConstants.USERNAME, Tokens.SCOPE);
+
+        // THEN
+        Assertions.assertThat(tokens)
+            .as("No tokens are returned for the missing user")
+            .isEmpty();
+    }
+
+    @Test
+    @DisplayName("When a user has no tokens, then nothing is returned")
+    @EnabledUserWithoutRole
     void testFindAllNotRevoked_NoData() {
         final Collection<UserToken> tokens;
 
@@ -51,7 +68,23 @@ class ITUserTokenRepositoryFindAllNotRevoked {
 
         // THEN
         Assertions.assertThat(tokens)
-            .as("tokens")
+            .as("No matching tokens are returned")
+            .isEmpty();
+    }
+
+    @Test
+    @DisplayName("When a token belongs to another scope, then it is not returned")
+    @EnabledUserWithoutRole
+    @ActiveToken
+    void testFindAllNotRevoked_OtherScope() {
+        final Collection<UserToken> tokens;
+
+        // WHEN
+        tokens = repository.findAllNotRevoked(UserConstants.USERNAME, Tokens.ALTERNATIVE_SCOPE);
+
+        // THEN
+        Assertions.assertThat(tokens)
+            .as("The token in the other scope is not returned")
             .isEmpty();
     }
 
@@ -67,7 +100,7 @@ class ITUserTokenRepositoryFindAllNotRevoked {
 
         // THEN
         Assertions.assertThat(tokens)
-            .as("tokens")
+            .as("No matching tokens are returned")
             .isEmpty();
     }
 

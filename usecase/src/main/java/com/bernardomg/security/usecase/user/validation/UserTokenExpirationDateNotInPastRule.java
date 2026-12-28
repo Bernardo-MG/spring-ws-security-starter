@@ -7,14 +7,14 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.bernardomg.security.domain.user.model.UserToken;
+import com.bernardomg.security.domain.user.model.UserTokenChange;
 import com.bernardomg.validation.domain.model.FieldFailure;
 import com.bernardomg.validation.validator.FieldRule;
 
 /**
  * Checks the user token expiration date is not in the past.
  */
-public final class UserTokenExpirationDateNotInPastRule implements FieldRule<UserToken> {
+public final class UserTokenExpirationDateNotInPastRule implements FieldRule<UserTokenChange> {
 
     /**
      * Logger for the class.
@@ -26,7 +26,7 @@ public final class UserTokenExpirationDateNotInPastRule implements FieldRule<Use
     }
 
     @Override
-    public final Optional<FieldFailure> check(final UserToken token) {
+    public final Optional<FieldFailure> check(final UserTokenChange token) {
         final Optional<FieldFailure> failure;
         final FieldFailure           fieldFailure;
         final Instant                today;

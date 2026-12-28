@@ -35,9 +35,9 @@ import com.bernardomg.pagination.domain.Pagination;
 import com.bernardomg.pagination.domain.Sorting;
 import com.bernardomg.security.domain.user.exception.MissingUserTokenException;
 import com.bernardomg.security.domain.user.model.UserToken;
+import com.bernardomg.security.domain.user.model.UserTokenChange;
 import com.bernardomg.security.domain.user.repository.UserTokenRepository;
 import com.bernardomg.security.usecase.user.validation.UserTokenExpirationDateNotInPastRule;
-import com.bernardomg.security.usecase.user.validation.UserTokenNotConsumeRule;
 import com.bernardomg.security.usecase.user.validation.UserTokenNotConsumedRule;
 import com.bernardomg.security.usecase.user.validation.UserTokenNotRevokedRule;
 import com.bernardomg.validation.validator.FieldRuleValidator;
@@ -57,26 +57,27 @@ public final class SpringUserTokenService implements UserTokenService {
     /**
      * Logger for the class.
      */
-    private static final Logger        log = LoggerFactory.getLogger(SpringUserTokenService.class);
+    private static final Logger              log = LoggerFactory.getLogger(SpringUserTokenService.class);
 
     /**
      * User token repository.
      */
-    private final UserTokenRepository  userTokenRepository;
+    private final UserTokenRepository        userTokenRepository;
+
+    private final Validator<UserToken>       validatorExisting;
 
     /**
      * Patch validator.
      */
-    private final Validator<UserToken> validatorPatch;
+    private final Validator<UserTokenChange> validatorPatch;
 
     public SpringUserTokenService(final UserTokenRepository userTokenRepo) {
         super();
 
         userTokenRepository = Objects.requireNonNull(userTokenRepo);
 
-        validatorPatch = new FieldRuleValidator<>(new UserTokenExpirationDateNotInPastRule(),
-            new UserTokenNotConsumeRule(), new UserTokenNotRevokedRule(userTokenRepository),
-            new UserTokenNotConsumedRule(userTokenRepository));
+        validatorPatch = new FieldRuleValidator<>(new UserTokenExpirationDateNotInPastRule());
+        validatorExisting = new FieldRuleValidator<>(new UserTokenNotRevokedRule(), new UserTokenNotConsumedRule());
     }
 
     @Override
@@ -96,40 +97,41 @@ public final class SpringUserTokenService implements UserTokenService {
     public final UserToken getOne(final String token) {
         final UserToken userToken;
 
-        log.trace("Reading token {}", token);
+        log.trace("Reading token");
 
         userToken = userTokenRepository.findOne(token)
             .orElseThrow(() -> {
-                log.error("Missing user token {}", token);
+                log.error("Missing user token");
                 return new MissingUserTokenException(token);
             });
 
-        log.trace("Read token {}", token);
+        log.trace("Read token");
 
         return userToken;
     }
 
     @Override
-    public final UserToken patch(final UserToken token) {
+    public final UserToken patch(final UserTokenChange token) {
         final UserToken existing;
         final UserToken toSave;
 
-        log.debug("Patching token {}", token.token());
+        log.debug("Patching token");
 
         existing = userTokenRepository.findOne(token.token())
             .orElseThrow(() -> {
-                log.error("Missing user token {}", token.token());
+                log.error("Missing user token");
                 return new MissingUserTokenException(token.token());
             });
 
         validatorPatch.validate(token);
+        validatorExisting.validate(existing);
 
         toSave = copy(existing, token);
 
         return userTokenRepository.save(toSave);
     }
 
-    private final UserToken copy(final UserToken existing, final UserToken updated) {
+    private final UserToken copy(final UserToken existing, final UserTokenChange updated) {
         final Instant expirationDate;
         final Boolean revoked;
 

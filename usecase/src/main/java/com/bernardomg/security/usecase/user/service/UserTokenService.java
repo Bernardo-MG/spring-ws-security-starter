@@ -29,6 +29,7 @@ import com.bernardomg.pagination.domain.Pagination;
 import com.bernardomg.pagination.domain.Sorting;
 import com.bernardomg.security.domain.user.exception.MissingUserTokenException;
 import com.bernardomg.security.domain.user.model.UserToken;
+import com.bernardomg.security.domain.user.model.UserTokenChange;
 
 /**
  * User token service.
@@ -64,9 +65,9 @@ public interface UserTokenService {
      * Applies a partial change to a user token.
      *
      * @param token
-     *            user token to patch
+     *            changes to apply to the user token
      * @return the updated user token
      */
-    public UserToken patch(final UserToken token);
+    public UserToken patch(final UserTokenChange token);
 
 }

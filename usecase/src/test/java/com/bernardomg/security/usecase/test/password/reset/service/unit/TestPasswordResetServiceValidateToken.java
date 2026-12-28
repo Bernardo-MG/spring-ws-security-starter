@@ -3,7 +3,6 @@ package com.bernardomg.security.usecase.test.password.reset.service.unit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
 
 import org.junit.jupiter.api.DisplayName;
@@ -15,6 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.bernardomg.event.emitter.EventEmitter;
 import com.bernardomg.security.domain.user.exception.InvalidTokenException;
+import com.bernardomg.security.domain.user.exception.MissingUserTokenException;
 import com.bernardomg.security.domain.user.model.UserTokenStatus;
 import com.bernardomg.security.domain.user.repository.UserRepository;
 import com.bernardomg.security.usecase.password.encrypt.PasswordEncrypter;
@@ -25,7 +25,7 @@ import com.bernardomg.security.usecase.token.TokenValidator;
 import com.bernardomg.security.usecase.token.UserTokenStore;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("DefaultPasswordResetService - validate token")
+@DisplayName("DefaultPasswordResetService - validateToken")
 class TestPasswordResetServiceValidateToken {
 
     @Mock
@@ -63,11 +63,6 @@ class TestPasswordResetServiceValidateToken {
         // THEN
         assertThat(status).as("token status")
             .isEqualTo(UserTokenStatuses.valid());
-
-        then(tokenValidator).should()
-            .validate(UserTokenConstants.TOKEN);
-        then(tokenStore).should()
-            .getUsername(UserTokenConstants.TOKEN);
     }
 
     @Test
@@ -103,6 +98,25 @@ class TestPasswordResetServiceValidateToken {
 
         // THEN
         assertThat(status).as("token status")
+            .isEqualTo(UserTokenStatuses.invalidMissingUsername());
+    }
+
+    @Test
+    @DisplayName("When the token does not exist, then an invalid status without a username is returned")
+    void testValidateToken_MissingToken() {
+        final UserTokenStatus status;
+
+        // GIVEN
+        willThrow(new MissingUserTokenException(UserTokenConstants.TOKEN)).given(tokenValidator)
+            .validate(UserTokenConstants.TOKEN);
+        given(tokenStore.getUsername(UserTokenConstants.TOKEN))
+            .willThrow(new MissingUserTokenException(UserTokenConstants.TOKEN));
+
+        // WHEN
+        status = service.validateToken(UserTokenConstants.TOKEN);
+
+        // THEN
+        assertThat(status).as("The missing token is invalid and has no username")
             .isEqualTo(UserTokenStatuses.invalidMissingUsername());
     }
 

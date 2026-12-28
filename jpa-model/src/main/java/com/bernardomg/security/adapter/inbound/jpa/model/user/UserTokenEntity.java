@@ -161,9 +161,9 @@ public class UserTokenEntity implements Serializable {
 
     @Override
     public String toString() {
-        return "UserTokenEntity [id=" + id + ", userId=" + userId + ", token=" + token + ", consumed=" + consumed
-                + ", creationDate=" + creationDate + ", expirationDate=" + expirationDate + ", revoked=" + revoked
-                + ", scope=" + scope + "]";
+        return "UserTokenEntity [id=" + id + ", userId=" + userId + ", consumed=" + consumed + ", creationDate="
+                + creationDate + ", expirationDate=" + expirationDate + ", revoked=" + revoked + ", scope=" + scope
+                + "]";
     }
 
 }

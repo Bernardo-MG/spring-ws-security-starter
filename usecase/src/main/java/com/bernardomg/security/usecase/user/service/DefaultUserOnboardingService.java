@@ -151,8 +151,8 @@ public final class DefaultUserOnboardingService implements UserOnboardingService
         user.checkStatus();
 
         encodedPassword = passwordEncrypter.encrypt(password.trim());
-        saved = userRepository.activate(username, encodedPassword);
         tokenStore.consumeToken(token);
+        saved = userRepository.activate(username, encodedPassword);
 
         log.trace("Activated new user {}", username);
 
