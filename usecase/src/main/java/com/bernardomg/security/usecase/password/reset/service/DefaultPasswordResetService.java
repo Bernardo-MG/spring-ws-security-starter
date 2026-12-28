@@ -25,7 +25,6 @@
 package com.bernardomg.security.usecase.password.reset.service;
 
 import java.util.Objects;
-import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -242,31 +241,19 @@ public final class DefaultPasswordResetService implements PasswordResetService {
     }
 
     private final User getUserByEmail(final String email) {
-        final Optional<User> user;
-
-        user = userRepository.findOneByEmail(email);
-
-        // Validate the user exists
-        if (!user.isPresent()) {
-            log.error("Couldn't change password for email {}, as no user exists for it", email);
-            throw new MissingUsernameException(email);
-        }
-
-        return user.get();
+        return userRepository.findOneByEmail(email)
+            .orElseThrow(() -> {
+                log.error("Couldn't change password for email {}, as no user exists for it", email);
+                return new MissingUsernameException(email);
+            });
     }
 
     private final User getUserByUsername(final String username) {
-        final Optional<User> user;
-
-        user = userRepository.findOne(username);
-
-        // Validate the user exists
-        if (!user.isPresent()) {
-            log.error("Couldn't change password for user {}, as it doesn't exist", username);
-            throw new MissingUsernameException(username);
-        }
-
-        return user.get();
+        return userRepository.findOne(username)
+            .orElseThrow(() -> {
+                log.error("Couldn't change password for user {}, as it doesn't exist", username);
+                return new MissingUsernameException(username);
+            });
     }
 
 }

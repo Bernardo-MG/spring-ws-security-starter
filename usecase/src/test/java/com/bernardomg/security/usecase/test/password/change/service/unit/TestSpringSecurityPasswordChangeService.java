@@ -31,7 +31,7 @@ import com.bernardomg.validation.domain.model.FieldFailure;
 import com.bernardomg.validation.test.assertion.ValidationAssertions;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("DefaultPasswordChangeService - change password")
+@DisplayName("DefaultPasswordChangeService - changePasswordForUserInSession")
 class TestSpringSecurityPasswordChangeService {
 
     @Mock
@@ -158,6 +158,24 @@ class TestSpringSecurityPasswordChangeService {
         Assertions.assertThat(exception.getMessage())
             .as("When authentication data is missing, then an exception is thrown (exception get message)")
             .isEqualTo("No user authenticated");
+    }
+
+    @Test
+    @DisplayName("When the stored password is missing, then the password change is rejected")
+    void testChangePasswordForUserInSession_MissingPassword() {
+        final ThrowingCallable action;
+
+        // GIVEN
+        given(repository.findOne(UserConstants.USERNAME)).willReturn(Optional.of(Users.enabled()));
+        given(repository.findPassword(UserConstants.USERNAME)).willReturn(Optional.empty());
+
+        // WHEN
+        action = () -> service.changePasswordForUserInSession(UserConstants.PASSWORD, UserConstants.NEW_PASSWORD);
+
+        // THEN
+        Assertions.assertThatThrownBy(action)
+            .as("The missing password prevents the password change")
+            .isInstanceOf(InvalidPasswordChangeException.class);
     }
 
     @Test

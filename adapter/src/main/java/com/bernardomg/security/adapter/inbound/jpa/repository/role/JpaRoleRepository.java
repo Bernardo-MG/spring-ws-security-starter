@@ -146,21 +146,16 @@ public final class JpaRoleRepository implements RoleRepository {
 
     @Override
     public final boolean isLinkedToUser(final String name) {
-        final Optional<RoleEntity> roleEntity;
-        final boolean              exists;
+        final boolean exists;
 
         log.trace("Checking if role {} is linked to user", name);
 
         // TODO: rename, it is not clear what this method is for
         // TODO: the roles shouldn't know about users
 
-        roleEntity = roleSpringRepository.findByName(name);
-        if (roleEntity.isPresent()) {
-            exists = userRoleSpringRepository.existsByRoleId(roleEntity.get()
-                .getId());
-        } else {
-            exists = false;
-        }
+        exists = roleSpringRepository.findByName(name)
+            .map(role -> userRoleSpringRepository.existsByRoleId(role.getId()))
+            .orElse(false);
 
         log.trace("Checked if role {} is linked to user: {}", name, exists);
 

@@ -105,22 +105,15 @@ public final class JpaUserRepository implements UserRepository {
 
     @Override
     public final void clearLoginAttempts(final String username) {
-        final Optional<UserEntity> existing;
-        final UserEntity           toSave;
-
         log.trace("Clearing login attempts for {}", username);
 
-        existing = userSpringRepository.findByUsername(username);
-        if (existing.isPresent()) {
-            toSave = existing.get();
-            toSave.setLoginAttempts(0);
+        userSpringRepository.findByUsername(username)
+            .ifPresentOrElse(user -> {
+                user.setLoginAttempts(0);
+                userSpringRepository.save(user);
 
-            userSpringRepository.save(toSave);
-
-            log.trace("Cleared login attempts for {}", username);
-        } else {
-            log.warn("User {} not found", username);
-        }
+                log.trace("Cleared login attempts for {}", username);
+            }, () -> log.warn("User {} not found", username));
     }
 
     @Override
@@ -264,28 +257,15 @@ public final class JpaUserRepository implements UserRepository {
 
     @Override
     public final int increaseLoginAttempts(final String username) {
-        final Optional<UserEntity> existing;
-        final UserEntity           toSave;
-        final int                  attempts;
 
         log.trace("Increasing login attempts for user {}", username);
 
-        // TODO: maybe this should be done by the service
-        existing = userSpringRepository.findByUsername(username);
-        if (existing.isPresent()) {
-            toSave = existing.get();
-            attempts = toSave.getLoginAttempts() + 1;
-            toSave.setLoginAttempts(attempts);
-
-            userSpringRepository.save(toSave);
-
-            log.trace("Increased login attempts for user {} to {}", username, attempts);
-        } else {
-            attempts = -1;
-            log.warn("User {} doesn't exist", username);
-        }
-
-        return attempts;
+        return userSpringRepository.findByUsername(username)
+            .map(this::increaseLoginAttempts)
+            .orElseGet(() -> {
+                log.warn("User {} doesn't exist", username);
+                return -1;
+            });
     }
 
     @Override
@@ -381,6 +361,18 @@ public final class JpaUserRepository implements UserRepository {
         log.trace("Saved user {} with password", created);
 
         return created;
+    }
+
+    private final int increaseLoginAttempts(final UserEntity user) {
+        final int updatedAttempts;
+
+        updatedAttempts = user.getLoginAttempts() + 1;
+        user.setLoginAttempts(updatedAttempts);
+        userSpringRepository.save(user);
+
+        log.trace("Increased login attempts for user {} to {}", user.getUsername(), updatedAttempts);
+
+        return updatedAttempts;
     }
 
     private final RoleEntity toEntity(final Role role) {

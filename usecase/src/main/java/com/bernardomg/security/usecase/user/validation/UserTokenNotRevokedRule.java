@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.bernardomg.security.domain.user.exception.MissingUserTokenException;
 import com.bernardomg.security.domain.user.model.UserToken;
 import com.bernardomg.security.domain.user.repository.UserTokenRepository;
 import com.bernardomg.validation.domain.model.FieldFailure;
@@ -37,7 +38,10 @@ public final class UserTokenNotRevokedRule implements FieldRule<UserToken> {
         final UserToken              existing;
 
         existing = userTokenRepository.findOne(token.token())
-            .get();
+            .orElseThrow(() -> {
+                log.error("Missing token");
+                return new MissingUserTokenException(token.token());
+            });
         if (existing.revoked()) {
             log.error("Editing revoked token");
             fieldFailure = new FieldFailure("invalidValue", "revoked", existing.revoked());
