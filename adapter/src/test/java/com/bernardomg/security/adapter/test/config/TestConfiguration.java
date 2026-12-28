@@ -57,7 +57,7 @@ import com.bernardomg.security.domain.user.repository.UserTokenRepository;
 @Configuration
 @EnableJpaRepositories(basePackages = { "com.bernardomg.security.adapter.inbound.jpa" })
 @EntityScan(basePackages = { "com.bernardomg.security.adapter.inbound.jpa" })
-@EnableJpaAuditing
+@EnableJpaAuditing(modifyOnCreate = false)
 public class TestConfiguration {
 
     @Bean("accountRepository")

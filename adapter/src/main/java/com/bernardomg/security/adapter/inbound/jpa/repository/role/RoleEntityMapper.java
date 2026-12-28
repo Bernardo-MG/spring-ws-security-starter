@@ -29,13 +29,11 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 
-import com.bernardomg.security.adapter.inbound.jpa.model.audit.AuditMetadata;
-import com.bernardomg.security.adapter.inbound.jpa.model.audit.AuditUserEntity;
 import com.bernardomg.security.adapter.inbound.jpa.model.permission.ResourcePermissionEntity;
 import com.bernardomg.security.adapter.inbound.jpa.model.role.RoleEntity;
+import com.bernardomg.security.adapter.inbound.jpa.repository.audit.AuditMetadataMapper;
 import com.bernardomg.security.adapter.inbound.jpa.repository.permission.ResourcePermissionEntityMapper;
 import com.bernardomg.security.domain.audit.model.AuditDetails;
-import com.bernardomg.security.domain.audit.model.AuditDetails.AuditUser;
 import com.bernardomg.security.domain.permission.comparator.ResourcePermissionComparator;
 import com.bernardomg.security.domain.permission.model.ResourcePermission;
 import com.bernardomg.security.domain.role.filter.RoleFilter;
@@ -62,7 +60,7 @@ public final class RoleEntityMapper {
                 .toList();
         }
 
-        audit = toDomain(role.getAudit());
+        audit = AuditMetadataMapper.toDomain(role.getAudit());
 
         return new Role(role.getName(), permissions, audit);
     }
@@ -89,31 +87,6 @@ public final class RoleEntityMapper {
             .orElse(null));
 
         return entity;
-    }
-
-    private static final AuditUser toAuditDomain(final AuditUserEntity user) {
-        final AuditUser auditUser;
-
-        if (user == null) {
-            auditUser = null;
-        } else {
-            auditUser = new AuditUser(user.getEmail(), user.getUsername(), user.getName());
-        }
-
-        return auditUser;
-    }
-
-    private static final AuditDetails toDomain(final AuditMetadata audit) {
-        final AuditDetails auditDetails;
-
-        if (audit == null) {
-            auditDetails = new AuditDetails();
-        } else {
-            auditDetails = new AuditDetails(audit.getCreatedAt(), toAuditDomain(audit.getCreatedBy()),
-                audit.getUpdatedAt(), toAuditDomain(audit.getUpdatedBy()));
-        }
-
-        return auditDetails;
     }
 
     private RoleEntityMapper() {
