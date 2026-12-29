@@ -1,13 +1,14 @@
 
 package com.bernardomg.security.adapter.outbound.mail.test.user.usecase.service.unit;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 
 import java.util.Locale;
 import java.util.Properties;
 
-import org.assertj.core.api.Assertions;
+import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -30,6 +31,7 @@ import com.bernardomg.security.domain.user.model.NotificationRecipient;
 import com.bernardomg.security.domain.user.model.User;
 import com.bernardomg.security.usecase.user.service.UserNotificationService;
 
+import jakarta.mail.Address;
 import jakarta.mail.Multipart;
 import jakarta.mail.Part;
 import jakarta.mail.Session;
@@ -110,6 +112,9 @@ class TestSpringMailUserNotificationServiceTemplate {
         final String                  token;
         final MimeMessage             message;
         final MimeMessagePreparator[] preparators;
+        final Address[]               senders;
+        final Address[]               recipients;
+        final String                  subject;
         final String                  html;
 
         // GIVEN
@@ -130,34 +135,39 @@ class TestSpringMailUserNotificationServiceTemplate {
         userNotificationService.sendUserInvitation(NotificationRecipient.from(user), token);
 
         // THEN
-        Assertions.assertThat(preparators[0])
-            .as("Email preparator")
+        assertThat(preparators[0]).as("The email preparator is generated")
             .isNotNull();
 
         preparators[0].prepare(message);
         message.saveChanges();
+
+        senders = message.getFrom();
+        recipients = message.getAllRecipients();
+        subject = message.getSubject();
         html = htmlBody(message);
 
-        Assertions.assertThat(message.getFrom())
-            .as("Sender")
-            .extracting(Object::toString)
-            .singleElement()
-            .isEqualTo("sender@example.com");
-        Assertions.assertThat(message.getAllRecipients())
-            .as("Recipients")
-            .extracting(Object::toString)
-            .singleElement()
-            .isEqualTo(user.email());
-        Assertions.assertThat(message.getSubject())
-            .as("Resolved subject")
-            .isNotBlank()
-            .contains("Example App")
-            .doesNotContain("email.welcome.title", "{0}", "??");
-        Assertions.assertThat(html)
-            .as("Rendered HTML with resolved messages")
-            .isNotBlank()
-            .contains("https://example.com/activate/" + token)
-            .doesNotContain("${url}", "??");
+        SoftAssertions.assertSoftly(softly -> {
+            softly.assertThat(senders)
+                .as("The email sender")
+                .extracting(Object::toString)
+                .singleElement()
+                .isEqualTo("sender@example.com");
+            softly.assertThat(recipients)
+                .as("The email recipient")
+                .extracting(Object::toString)
+                .singleElement()
+                .isEqualTo(user.email());
+            softly.assertThat(subject)
+                .as("The resolved email subject")
+                .isNotBlank()
+                .contains("Example App")
+                .doesNotContain("email.welcome.title", "{0}", "??");
+            softly.assertThat(html)
+                .as("The rendered HTML with resolved messages")
+                .isNotBlank()
+                .contains("https://example.com/activate/" + token)
+                .doesNotContain("${url}", "??");
+        });
     }
 
 }

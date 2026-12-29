@@ -32,7 +32,8 @@ class ITResourceRepositoryFindAllNames {
         // THEN
         Assertions.assertThat(names)
             .as("resource names")
-            .containsOnly(PermissionConstants.DATA);
+            .singleElement()
+            .isEqualTo(PermissionConstants.DATA);
     }
 
     @Test

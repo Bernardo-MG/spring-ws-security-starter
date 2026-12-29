@@ -49,7 +49,7 @@ public abstract class PaginationTestSupport<T> {
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
             .as("paged data")
-            .hasSize(1);
+            .singleElement();
     }
 
     protected abstract Page<T> read(final Pagination pagination);

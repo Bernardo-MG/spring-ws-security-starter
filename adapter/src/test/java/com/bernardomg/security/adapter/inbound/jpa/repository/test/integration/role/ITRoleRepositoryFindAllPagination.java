@@ -20,7 +20,7 @@ import com.bernardomg.security.domain.role.filter.RoleFilter;
 import com.bernardomg.security.domain.role.model.Role;
 import com.bernardomg.security.domain.role.repository.RoleRepository;
 
-@DisplayName("RoleRepository - find all - pagination")
+@DisplayName("JpaRoleRepository - findAll")
 @IntegrationTest
 @RoleWithoutPermissions
 @Disabled("Comparison fails due to audit")
@@ -42,7 +42,7 @@ class ITRoleRepositoryFindAllPagination extends PaginationTestSupport<Role> {
     }
 
     @Test
-    @DisplayName("When the first page is requested, then all page data is returned")
+    @DisplayName("When the first page is requested, then its data is returned")
     void testFindAll_Page1_Data() {
         final Page<Role> roles;
         final Pagination pagination;
@@ -58,7 +58,7 @@ class ITRoleRepositoryFindAllPagination extends PaginationTestSupport<Role> {
     }
 
     @Test
-    @DisplayName("When the second page is requested, then all page data is returned")
+    @DisplayName("When the second page is requested, then no data is returned")
     void testFindAll_Page2_Data() {
         final RoleFilter sample;
         final Page<Role> roles;
@@ -76,7 +76,7 @@ class ITRoleRepositoryFindAllPagination extends PaginationTestSupport<Role> {
 
         // THEN
         Assertions.assertThat(roles)
-            .as("When the second page is requested, then all page data is returned (roles)")
+            .as("The second page is empty")
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
             .isEmpty();
@@ -84,7 +84,7 @@ class ITRoleRepositoryFindAllPagination extends PaginationTestSupport<Role> {
 
     @Test
     @DisplayName("When a page is returned, then its metadata matches the request and result")
-    void testReadPaged_PageData() {
+    void testFindAll_PageMetadata() {
         final Page<Role> roles;
         final Pagination pagination;
 
@@ -100,7 +100,7 @@ class ITRoleRepositoryFindAllPagination extends PaginationTestSupport<Role> {
 
     @Test
     @DisplayName("When a page size is requested, then the response contains that many records")
-    void testReadPaged_PageMax() {
+    void testFindAll_PageSize() {
         final Page<Role> roles;
         final Pagination pagination;
 

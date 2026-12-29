@@ -7,7 +7,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 
-import org.assertj.core.api.Assertions;
+import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -57,14 +57,16 @@ class TestLoginRegisterServiceRegister {
 
         register = loginRegisterCaptor.getValue();
 
-        Assertions.assertThat(register)
-            .as("The login register contains the result and username")
-            .extracting(LoginRegister::loggedIn, LoginRegister::username)
-            .containsExactly(true, UserConstants.USERNAME);
+        SoftAssertions.assertSoftly(softly -> {
+            softly.assertThat(register)
+                .as("The login register contains the result and username")
+                .extracting(LoginRegister::loggedIn, LoginRegister::username)
+                .containsExactly(true, UserConstants.USERNAME);
 
-        Assertions.assertThat(register.date())
-            .as("date")
-            .isBetween(dayStart, dayEnd);
+            softly.assertThat(register.date())
+                .as("The login register date is within the current day")
+                .isBetween(dayStart, dayEnd);
+        });
     }
 
     @Test
@@ -80,14 +82,16 @@ class TestLoginRegisterServiceRegister {
 
         register = loginRegisterCaptor.getValue();
 
-        Assertions.assertThat(register)
-            .as("The login register contains the result and username")
-            .extracting(LoginRegister::loggedIn, LoginRegister::username)
-            .containsExactly(false, UserConstants.USERNAME);
+        SoftAssertions.assertSoftly(softly -> {
+            softly.assertThat(register)
+                .as("The login register contains the result and username")
+                .extracting(LoginRegister::loggedIn, LoginRegister::username)
+                .containsExactly(false, UserConstants.USERNAME);
 
-        Assertions.assertThat(register.date())
-            .as("date")
-            .isBetween(dayStart, dayEnd);
+            softly.assertThat(register.date())
+                .as("The login register date is within the current day")
+                .isBetween(dayStart, dayEnd);
+        });
     }
 
 }

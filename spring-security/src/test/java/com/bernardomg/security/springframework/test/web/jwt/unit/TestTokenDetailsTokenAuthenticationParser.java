@@ -251,8 +251,8 @@ class TestTokenDetailsTokenAuthenticationParser {
     }
 
     @Test
-    @DisplayName("When parsing a valid token, then all token data is loaded")
-    void testParse_ValidToken() {
+    @DisplayName("When parsing a valid token, then the authentication metadata is returned")
+    void testParse_ValidToken_Authentication() {
         final Authentication authentication;
 
         // GIVEN
@@ -272,7 +272,24 @@ class TestTokenDetailsTokenAuthenticationParser {
                 value -> value.getAuthorities()
                     .isEmpty())
             .containsExactly(true, null, Tokens.SUBJECT, true);
+    }
 
+    @Test
+    @DisplayName("When parsing a valid token, then the principal has the decoded username and an empty password")
+    void testParse_ValidToken_Principal() {
+        final Authentication authentication;
+
+        // GIVEN
+        when(tokenDecoder.decode(Tokens.TOKEN)).thenReturn(tokenData);
+        when(tokenData.isExpired()).thenReturn(false);
+        when(tokenData.isBeforeStart()).thenReturn(false);
+        when(tokenData.subject()).thenReturn(Tokens.SUBJECT);
+        when(tokenData.permissions()).thenReturn(Map.of());
+
+        // WHEN
+        authentication = parser.parse(Tokens.TOKEN, request);
+
+        // THEN
         assertThat(authentication.getPrincipal()).as("The principal has the decoded username and an empty password")
             .asInstanceOf(InstanceOfAssertFactories.type(UserDetails.class))
             .extracting(UserDetails::getUsername, UserDetails::getPassword)

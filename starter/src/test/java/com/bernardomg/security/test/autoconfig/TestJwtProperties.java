@@ -29,14 +29,17 @@ final class TestJwtProperties {
     @Test
     @DisplayName("When properties are provided, then they are bound")
     void testProperties_BindsJwtProperties() {
+        final ApplicationContextRunner configuredRunner;
+
         // GIVEN
-        contextRunner.withPropertyValues("security.jwt.validity=30m")
-            // WHEN
-            .run(context -> {
-                // THEN
-                assertThat(context.getBean(JwtProperties.class)).as("The bound JWT configuration")
-                    .isEqualTo(new JwtProperties(JwtConstants.SECRET, Duration.ofMinutes(30)));
-            });
+        configuredRunner = contextRunner.withPropertyValues("security.jwt.validity=30m");
+
+        // WHEN
+        configuredRunner.run(context -> {
+            // THEN
+            assertThat(context.getBean(JwtProperties.class)).as("The bound JWT configuration")
+                .isEqualTo(new JwtProperties(JwtConstants.SECRET, Duration.ofMinutes(30)));
+        });
     }
 
     @Test

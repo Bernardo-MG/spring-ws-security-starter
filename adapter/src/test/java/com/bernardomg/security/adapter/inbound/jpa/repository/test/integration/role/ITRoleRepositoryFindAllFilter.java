@@ -19,7 +19,7 @@ import com.bernardomg.security.domain.role.model.Role;
 import com.bernardomg.security.domain.role.repository.RoleRepository;
 
 @IntegrationTest
-@DisplayName("RoleRepository - find all - filter")
+@DisplayName("JpaRoleRepository - findAll")
 class ITRoleRepositoryFindAllFilter {
 
     @Autowired

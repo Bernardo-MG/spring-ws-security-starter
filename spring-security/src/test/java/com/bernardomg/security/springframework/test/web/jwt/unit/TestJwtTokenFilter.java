@@ -87,7 +87,7 @@ class TestJwtTokenFilter {
         // THEN
         assertThat(SecurityContextHolder.getContext()
             .getAuthentication())
-                .as("When a valid token is provided, then existing authentication is replaced (asserted value)")
+                .as("When a valid token is provided, then existing authentication is replaced")
                 .isSameAs(parsed);
     }
 
@@ -106,12 +106,12 @@ class TestJwtTokenFilter {
         // THEN
         assertThat(SecurityContextHolder.getContext()
             .getAuthentication())
-                .as("When no token is provided, then the security context is not modified (asserted value)")
+                .as("When no token is provided, then the security context is not modified")
                 .isSameAs(existing);
     }
 
     @Test
-    @DisplayName("When token parsing fails, then the context is cleared and the failure is handled")
+    @DisplayName("When token parsing fails, then the security context is cleared")
     void testDoFilter_ParsingFailure() throws ServletException, IOException {
         // GIVEN
         SecurityContextHolder.getContext()
@@ -126,12 +126,12 @@ class TestJwtTokenFilter {
         // THEN
         assertThat(SecurityContextHolder.getContext()
             .getAuthentication())
-                .as("When token parsing fails, then the context is cleared and the failure is handled (asserted value)")
+                .as("When token parsing fails, then the security context is cleared")
                 .isNull();
     }
 
     @Test
-    @DisplayName("When token resolution fails, then the context is cleared and the failure is handled")
+    @DisplayName("When token resolution fails, then the security context is cleared")
     void testDoFilter_ResolutionFailure() throws ServletException, IOException {
         // GIVEN
         SecurityContextHolder.getContext()
@@ -145,7 +145,7 @@ class TestJwtTokenFilter {
         // THEN
         assertThat(SecurityContextHolder.getContext()
             .getAuthentication()).as(
-                "When token resolution fails, then the context is cleared and the failure is handled (asserted value)")
+                "When token resolution fails, then the security context is cleared")
                 .isNull();
     }
 
@@ -162,7 +162,7 @@ class TestJwtTokenFilter {
         // THEN
         assertThat(SecurityContextHolder.getContext()
             .getAuthentication())
-                .as("When a valid token is provided, then the parsed authentication is stored (asserted value)")
+                .as("When a valid token is provided, then the parsed authentication is stored")
                 .isSameAs(authentication);
     }
 

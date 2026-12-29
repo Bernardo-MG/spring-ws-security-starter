@@ -42,7 +42,7 @@ class ITUserRepositoryFindAllPagination extends PaginationTestSupport<User> {
     }
 
     @Test
-    @DisplayName("When the first page is requested, then all page data is returned")
+    @DisplayName("When the first page is requested, then its data is returned")
     void testFindAll_Page1_Data() {
         final Page<User> users;
         final Pagination pagination;
@@ -58,7 +58,7 @@ class ITUserRepositoryFindAllPagination extends PaginationTestSupport<User> {
     }
 
     @Test
-    @DisplayName("When the second page is requested, then all page data is returned")
+    @DisplayName("When the second page is requested, then no data is returned")
     void testFindAll_Page2_Data() {
         final UserFilter sample;
         final Page<User> users;
@@ -76,7 +76,7 @@ class ITUserRepositoryFindAllPagination extends PaginationTestSupport<User> {
 
         // THEN
         Assertions.assertThat(users)
-            .as("When the second page is requested, then all page data is returned (users)")
+            .as("The second page is empty")
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
             .isEmpty();
@@ -84,7 +84,7 @@ class ITUserRepositoryFindAllPagination extends PaginationTestSupport<User> {
 
     @Test
     @DisplayName("When a page is returned, then its metadata matches the request and result")
-    void testReadPaged_PageData() {
+    void testFindAll_PageMetadata() {
         final Page<User> users;
         final Pagination pagination;
 
@@ -100,7 +100,7 @@ class ITUserRepositoryFindAllPagination extends PaginationTestSupport<User> {
 
     @Test
     @DisplayName("When a page size is requested, then the response contains that many records")
-    void testReadPaged_PageMax() {
+    void testFindAll_PageSize() {
         final Page<User> users;
         final Pagination pagination;
 

@@ -32,7 +32,8 @@ class ITActionRepositoryFindAllNames {
         // THEN
         Assertions.assertThat(names)
             .as("action names")
-            .containsOnly(PermissionConstants.CREATE);
+            .singleElement()
+            .isEqualTo(PermissionConstants.CREATE);
     }
 
     @Test
