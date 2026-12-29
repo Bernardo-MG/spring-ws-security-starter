@@ -97,7 +97,7 @@ public final class TokenLoginService implements LoginService {
             log.debug("Failed login", exception);
         }
 
-        log.debug("Log in for {} with status {}", credentials.username(), status);
+        log.debug("Log in for {} with status {}", credentials.username(), status.logged());
 
         event = SecurityEventFactory.loginAttempt(username, status.logged());
         eventEmitter.emit(event);

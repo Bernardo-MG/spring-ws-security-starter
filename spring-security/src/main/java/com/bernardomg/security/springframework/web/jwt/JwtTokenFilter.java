@@ -26,7 +26,6 @@ package com.bernardomg.security.springframework.web.jwt;
 
 import java.io.IOException;
 import java.util.Objects;
-import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -119,18 +118,11 @@ public final class JwtTokenFilter extends OncePerRequestFilter {
     protected void doFilterInternal(final HttpServletRequest request, final HttpServletResponse response,
             final FilterChain chain) throws ServletException, IOException {
 
-        final Optional<String> token;
-
         log.trace("Authenticating {} request to {}", request.getMethod(), request.getServletPath());
 
         try {
-            token = tokenResolver.resolve(request);
-
-            if (token.isEmpty()) {
-                log.trace("Missing authorization token");
-            } else {
-                authenticate(token.orElseThrow(), request);
-            }
+            tokenResolver.resolve(request)
+                .ifPresentOrElse(token -> authenticate(token, request), () -> log.trace("Missing authorization token"));
             chain.doFilter(request, response);
         } catch (final AuthenticationException ex) {
             handleAuthenticationFailure(request, response, ex);

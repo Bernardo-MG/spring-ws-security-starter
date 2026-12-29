@@ -1,32 +1,10 @@
-/**
- * The MIT License (MIT)
- * <p>
- * Copyright (c) 2023-2025 the original author or authors.
- * <p>
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- * <p>
- * The above copyright notice and this permission notice shall be included in
- * all copies or substantial portions of the Software.
- * <p>
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
- */
 
 package com.bernardomg.security.adapter.inbound.jpa.repository.test.integration.user;
 
 import java.util.List;
 
 import org.assertj.core.api.Assertions;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,11 +16,12 @@ import com.bernardomg.security.adapter.test.config.role.annotation.RoleWithPermi
 import com.bernardomg.security.adapter.test.config.user.factory.UserConstants;
 import com.bernardomg.security.adapter.test.config.user.factory.UserEntities;
 import com.bernardomg.security.adapter.test.config.user.factory.Users;
+import com.bernardomg.security.domain.role.exception.MissingRoleException;
 import com.bernardomg.security.domain.user.model.User;
 import com.bernardomg.security.domain.user.repository.UserRepository;
 
 @IntegrationTest
-@DisplayName("UserRepository - save with password")
+@DisplayName("JpaUserRepository - save")
 class ITUserRepositorySaveWithPassword {
 
     @Autowired
@@ -51,8 +30,22 @@ class ITUserRepositorySaveWithPassword {
     @Autowired
     private UserSpringRepository userSpringRepository;
 
-    public ITUserRepositorySaveWithPassword() {
-        super();
+    @Test
+    @DisplayName("When creating a user with a missing role, then an exception is thrown")
+    void testSave_MissingRole() {
+        final User             user;
+        final ThrowingCallable action;
+
+        // GIVEN
+        user = Users.enabled();
+
+        // WHEN
+        action = () -> repository.save(user, UserConstants.ENCODED_PASSWORD);
+
+        // THEN
+        Assertions.assertThatThrownBy(action)
+            .as("The missing role is reported")
+            .isInstanceOf(MissingRoleException.class);
     }
 
     @Test
@@ -71,10 +64,11 @@ class ITUserRepositorySaveWithPassword {
         // THEN
         entities = userSpringRepository.findAll();
         Assertions.assertThat(entities)
-            .as("users")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id", "password", "roles.id",
-                "roles.permissions.id", "audit", "roles.audit")
-            .containsExactly(UserEntities.enabled());
+            .as("The created user is persisted")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id", "password", "roles.id", "roles.permissions.id", "audit", "roles.audit")
+            .isEqualTo(UserEntities.enabled());
     }
 
     @Test
@@ -92,7 +86,7 @@ class ITUserRepositorySaveWithPassword {
 
         // THEN
         Assertions.assertThat(created)
-            .as("user")
+            .as("The created user is returned")
             .usingRecursiveComparison()
             .ignoringFields("audit", "roles.audit")
             .isEqualTo(Users.enabled());

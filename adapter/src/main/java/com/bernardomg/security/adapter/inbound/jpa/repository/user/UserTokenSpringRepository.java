@@ -30,10 +30,13 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.bernardomg.security.adapter.inbound.jpa.model.user.UserTokenEntity;
+
+import jakarta.persistence.LockModeType;
 
 /**
  * User token repository.
@@ -52,6 +55,10 @@ public interface UserTokenSpringRepository extends JpaRepository<UserTokenEntity
      */
     public Collection<UserTokenEntity> findAllByTokenIn(final Collection<String> tokens);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    public Collection<UserTokenEntity> findAllByUserIdAndScopeAndRevokedFalseOrderById(final Long userId,
+            final String scope);
+
     @Query(value = """
             SELECT t.id AS id, t.userId AS userId, u.name AS name, u.username AS username, t.scope AS scope,
                 t.token AS token, t.creationDate AS creationDate, t.expirationDate AS expirationDate,
@@ -61,16 +68,6 @@ public interface UserTokenSpringRepository extends JpaRepository<UserTokenEntity
             """, countQuery = "SELECT COUNT(t) FROM UserToken t, User u WHERE t.userId = u.id")
     public Page<UserTokenData> findAllData(final Pageable pageable);
 
-    @Query("""
-            SELECT t.id AS id, t.userId AS userId, u.name AS name, u.username AS username, t.scope AS scope,
-                t.token AS token, t.creationDate AS creationDate, t.expirationDate AS expirationDate,
-                t.consumed AS consumed, t.revoked AS revoked
-            FROM UserToken t, User u
-            WHERE t.userId = u.id AND t.revoked = false AND u.username = :username AND t.scope = :scope
-            """)
-    public Collection<UserTokenData> findAllDataByRevokedFalseAndUsernameAndScope(
-            @Param("username") final String username, @Param("scope") final String scope);
-
     /**
      * Returns the token with the received code.
      *
@@ -78,16 +75,8 @@ public interface UserTokenSpringRepository extends JpaRepository<UserTokenEntity
      *            token code to search for
      * @return the token, if found
      */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     public Optional<UserTokenEntity> findByToken(final String token);
-
-    @Query("""
-            SELECT t.id AS id, t.userId AS userId, u.name AS name, u.username AS username, t.scope AS scope,
-                t.token AS token, t.creationDate AS creationDate, t.expirationDate AS expirationDate,
-                t.consumed AS consumed, t.revoked AS revoked
-            FROM UserToken t, User u
-            WHERE t.userId = u.id AND t.token = :token
-            """)
-    public Optional<UserTokenData> findDataByToken(@Param("token") final String token);
 
     @Query("""
             SELECT t.id AS id, t.userId AS userId, u.name AS name, u.username AS username, t.scope AS scope,

@@ -1,6 +1,7 @@
 
-package com.bernardomg.security.adapter.outbound.mail.test.password.reset.usecase.service.integration;
+package com.bernardomg.security.adapter.outbound.mail.test.user.usecase.service.unit;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 
@@ -30,14 +31,15 @@ import com.bernardomg.security.domain.user.model.NotificationRecipient;
 import com.bernardomg.security.domain.user.model.User;
 import com.bernardomg.security.usecase.user.service.UserNotificationService;
 
+import jakarta.mail.Address;
 import jakarta.mail.Multipart;
 import jakarta.mail.Part;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("SpringMailUserNotificationService - production template and messages")
-class ITSpringMailUserNotificationService {
+@DisplayName("SpringMailUserNotificationService - sendUserInvitation")
+class TestSpringMailUserNotificationServiceTemplate {
 
     @Mock
     private JavaMailSender          javaMailSender;
@@ -110,8 +112,10 @@ class ITSpringMailUserNotificationService {
         final String                  token;
         final MimeMessage             message;
         final MimeMessagePreparator[] preparators;
+        final Address[]               senders;
+        final Address[]               recipients;
+        final String                  subject;
         final String                  html;
-        final SoftAssertions          softly;
 
         // GIVEN
         LocaleContextHolder.setLocale(Locale.forLanguageTag(languageTag));
@@ -130,41 +134,40 @@ class ITSpringMailUserNotificationService {
         // WHEN
         userNotificationService.sendUserInvitation(NotificationRecipient.from(user), token);
 
-        if (preparators[0] != null) {
-            preparators[0].prepare(message);
-            message.saveChanges();
-        }
-
         // THEN
-        softly = new SoftAssertions();
-        softly.assertThat(preparators[0])
-            .as("Email preparator")
+        assertThat(preparators[0]).as("The email preparator is generated")
             .isNotNull();
 
-        if (preparators[0] != null) {
-            html = htmlBody(message);
+        preparators[0].prepare(message);
+        message.saveChanges();
 
-            softly.assertThat(message.getFrom())
-                .as("Sender")
+        senders = message.getFrom();
+        recipients = message.getAllRecipients();
+        subject = message.getSubject();
+        html = htmlBody(message);
+
+        SoftAssertions.assertSoftly(softly -> {
+            softly.assertThat(senders)
+                .as("The email sender")
                 .extracting(Object::toString)
-                .containsExactly("sender@example.com");
-            softly.assertThat(message.getAllRecipients())
-                .as("Recipients")
+                .singleElement()
+                .isEqualTo("sender@example.com");
+            softly.assertThat(recipients)
+                .as("The email recipient")
                 .extracting(Object::toString)
-                .containsExactly(user.email());
-            softly.assertThat(message.getSubject())
-                .as("Resolved subject")
+                .singleElement()
+                .isEqualTo(user.email());
+            softly.assertThat(subject)
+                .as("The resolved email subject")
                 .isNotBlank()
                 .contains("Example App")
                 .doesNotContain("email.welcome.title", "{0}", "??");
             softly.assertThat(html)
-                .as("Rendered HTML with resolved messages")
+                .as("The rendered HTML with resolved messages")
                 .isNotBlank()
                 .contains("https://example.com/activate/" + token)
                 .doesNotContain("${url}", "??");
-        }
-
-        softly.assertAll();
+        });
     }
 
 }

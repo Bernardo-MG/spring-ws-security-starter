@@ -19,7 +19,7 @@ import com.bernardomg.security.domain.login.model.LoginRegister;
 import com.bernardomg.security.domain.login.repository.LoginRegisterRepository;
 
 @IntegrationTest
-@DisplayName("LoginRegisterRepository - find all")
+@DisplayName("JpaLoginRegisterRepository - findAll")
 class ITLoginRegisterRepositoryFindAll {
 
     @Autowired
@@ -28,7 +28,7 @@ class ITLoginRegisterRepositoryFindAll {
     @Test
     @DisplayName("When all login registers are requested, then all data is returned")
     @LoggedInLoginRegister
-    void testGetAll() {
+    void testFindAll() {
         final Page<LoginRegister> logins;
         final Pagination          pagination;
         final Sorting             sorting;
@@ -45,14 +45,15 @@ class ITLoginRegisterRepositoryFindAll {
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
             .as("logins")
-            .containsExactly(LoginRegisters.loggedIn());
+            .singleElement()
+            .isEqualTo(LoginRegisters.loggedIn());
     }
 
     @Test
     @DisplayName("When a login register is linked to a user, then the user's username is returned")
     @EnabledUserWithoutRole
     @LinkedLoginRegister
-    void testGetAll_LinkedUser_UsernameFromUser() {
+    void testFindAll_LinkedUser_UsernameFromUser() {
         final Page<LoginRegister> logins;
         final Pagination          pagination;
         final Sorting             sorting;
@@ -66,14 +67,16 @@ class ITLoginRegisterRepositoryFindAll {
 
         // THEN
         Assertions.assertThat(logins)
+            .as("When a login register is linked to a user, then the user's username is returned (logins)")
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
-            .containsExactly(LoginRegisters.loggedIn());
+            .singleElement()
+            .isEqualTo(LoginRegisters.loggedIn());
     }
 
     @Test
     @DisplayName("When there is no data, then nothing is returned")
-    void testGetAll_NoData() {
+    void testFindAll_NoData() {
         final Page<LoginRegister> logins;
         final Pagination          pagination;
         final Sorting             sorting;

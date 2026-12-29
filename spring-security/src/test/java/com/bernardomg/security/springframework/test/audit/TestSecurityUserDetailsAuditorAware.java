@@ -3,10 +3,10 @@ package com.bernardomg.security.springframework.test.audit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.mock;
 
 import java.util.Optional;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,17 +24,28 @@ import com.bernardomg.security.springframework.test.user.config.factory.UserCons
 import com.bernardomg.security.springframework.userdetails.SecurityUserDetails;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("SecurityUserDetailsAuditorAware - get current auditor")
-public class TestSecurityUserDetailsAuditorAware {
+@DisplayName("SecurityUserDetailsAuditorAware - getCurrentAuditor")
+class TestSecurityUserDetailsAuditorAware {
 
     @InjectMocks
     private SecurityUserDetailsAuditorAware auditorAware;
+
+    @Mock
+    private Authentication                  otherAuthentication;
+
+    @Mock
+    private UserDetails                     otherUserDetails;
 
     @Mock
     private AuthenticationTrustResolver     trustResolver;
 
     @Mock
     private SecurityUserDetails             userDetails;
+
+    @AfterEach
+    void tearDown() {
+        SecurityContextHolder.clearContext();
+    }
 
     @Test
     @DisplayName("When the current user has no id, then the auditor is empty")
@@ -55,7 +66,8 @@ public class TestSecurityUserDetailsAuditorAware {
         result = auditorAware.getCurrentAuditor();
 
         // THEN
-        assertThat(result).isEmpty();
+        assertThat(result).as("No auditor is returned when the user has no identifier")
+            .isEmpty();
     }
 
     @Test
@@ -77,7 +89,8 @@ public class TestSecurityUserDetailsAuditorAware {
         result = auditorAware.getCurrentAuditor();
 
         // THEN
-        assertThat(result).contains(UserConstants.ID);
+        assertThat(result).as("The authenticated user identifier is returned")
+            .contains(UserConstants.ID);
     }
 
     @Test
@@ -98,17 +111,18 @@ public class TestSecurityUserDetailsAuditorAware {
         result = auditorAware.getCurrentAuditor();
 
         // THEN
-        assertThat(result).isEmpty();
+        assertThat(result).as("No auditor is returned for an unauthenticated user")
+            .isEmpty();
     }
 
     @Test
-    @DisplayName("When the current user auth is not of the expected type, then the auditor is returned")
+    @DisplayName("When the authentication is not of the expected type, then the auditor is empty")
     void testGetCurrentAuditor_IsNotCorrectAuth() {
         final Authentication authentication;
         final Optional<Long> result;
 
         // GIVEN
-        authentication = mock(Authentication.class);
+        authentication = otherAuthentication;
 
         given(trustResolver.isAuthenticated(authentication)).willReturn(true);
 
@@ -119,19 +133,18 @@ public class TestSecurityUserDetailsAuditorAware {
         result = auditorAware.getCurrentAuditor();
 
         // THEN
-        assertThat(result).isEmpty();
+        assertThat(result).as("No auditor is returned for an unsupported authentication type")
+            .isEmpty();
     }
 
     @Test
-    @DisplayName("When the current user auth details is not of the expected type, then the auditor is returned")
+    @DisplayName("When the principal is not of the expected type, then the auditor is empty")
     void testGetCurrentAuditor_IsNotCorrectDetails() {
         final Authentication authentication;
-        final UserDetails    userDetails;
         final Optional<Long> result;
 
         // GIVEN
-        userDetails = mock(UserDetails.class);
-        authentication = new UsernamePasswordAuthenticationToken(userDetails, null);
+        authentication = new UsernamePasswordAuthenticationToken(otherUserDetails, null);
 
         given(trustResolver.isAuthenticated(authentication)).willReturn(true);
 
@@ -142,7 +155,8 @@ public class TestSecurityUserDetailsAuditorAware {
         result = auditorAware.getCurrentAuditor();
 
         // THEN
-        assertThat(result).isEmpty();
+        assertThat(result).as("No auditor is returned for an unsupported principal type")
+            .isEmpty();
     }
 
     @Test
@@ -150,11 +164,15 @@ public class TestSecurityUserDetailsAuditorAware {
     void testGetCurrentAuditor_NoAuthentication() {
         final Optional<Long> result;
 
+        // GIVEN
+        SecurityContextHolder.clearContext();
+
         // WHEN
         result = auditorAware.getCurrentAuditor();
 
         // THEN
-        assertThat(result).isEmpty();
+        assertThat(result).as("No auditor is returned without authentication")
+            .isEmpty();
     }
 
 }

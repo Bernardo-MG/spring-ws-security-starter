@@ -26,8 +26,11 @@ package com.bernardomg.security.adapter.inbound.jpa.repository.permission;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,7 +40,11 @@ import com.bernardomg.pagination.domain.Page;
 import com.bernardomg.pagination.domain.Pagination;
 import com.bernardomg.pagination.domain.Sorting;
 import com.bernardomg.pagination.springframework.SpringPagination;
+import com.bernardomg.security.adapter.inbound.jpa.model.permission.ActionEntity;
+import com.bernardomg.security.adapter.inbound.jpa.model.permission.ResourceEntity;
 import com.bernardomg.security.adapter.inbound.jpa.model.permission.ResourcePermissionEntity;
+import com.bernardomg.security.domain.permission.exception.MissingActionException;
+import com.bernardomg.security.domain.permission.exception.MissingResourceException;
 import com.bernardomg.security.domain.permission.model.ResourcePermission;
 import com.bernardomg.security.domain.permission.repository.ResourcePermissionRepository;
 
@@ -54,15 +61,22 @@ public final class JpaResourcePermissionRepository implements ResourcePermission
     private static final Logger                      log = LoggerFactory
         .getLogger(JpaResourcePermissionRepository.class);
 
+    private final ActionSpringRepository             actionSpringRepository;
+
     /**
-     * Resource permissions repository. Used not only to return the permissions, but also to validate they exist.
+     * Resource permissions repository.
      */
     private final ResourcePermissionSpringRepository resourcePermissionSpringRepository;
 
-    public JpaResourcePermissionRepository(final ResourcePermissionSpringRepository resourcePermissionSpringRepo) {
+    private final ResourceSpringRepository           resourceSpringRepository;
+
+    public JpaResourcePermissionRepository(final ResourcePermissionSpringRepository resourcePermissionSpringRepo,
+            final ActionSpringRepository actionSpringRepo, final ResourceSpringRepository resourceSpringRepo) {
         super();
 
         resourcePermissionSpringRepository = Objects.requireNonNull(resourcePermissionSpringRepo);
+        actionSpringRepository = Objects.requireNonNull(actionSpringRepo);
+        resourceSpringRepository = Objects.requireNonNull(resourceSpringRepo);
     }
 
     @Override
@@ -89,7 +103,7 @@ public final class JpaResourcePermissionRepository implements ResourcePermission
             .map(ResourcePermissionEntityMapper::toDomain)
             .toList();
 
-        log.debug("Found all resource permissions: {}");
+        log.debug("Found all resource permissions: {}", read);
 
         return read;
     }
@@ -115,17 +129,35 @@ public final class JpaResourcePermissionRepository implements ResourcePermission
 
     @Override
     public final Collection<ResourcePermission> saveAll(final Collection<ResourcePermission> permissions) {
-        final List<ResourcePermissionEntity> entities;
-        final List<ResourcePermissionEntity> created;
-        final Collection<ResourcePermission> saved;
+        final Collection<String>                                resources;
+        final Collection<String>                                actions;
+        final Map<ResourcePermission, ResourcePermissionEntity> existing;
+        final List<ResourcePermissionEntity>                    entities;
+        final List<ResourcePermissionEntity>                    created;
+        final Collection<ResourcePermission>                    saved;
 
         log.debug("Saving resource permissions {}", permissions);
 
-        entities = permissions.stream()
-            .map(ResourcePermissionEntityMapper::toEntity)
+        resources = permissions.stream()
+            .map(ResourcePermission::resource)
+            .distinct()
             .toList();
-        // TODO: do a single query
-        entities.forEach(this::loadId);
+        actions = permissions.stream()
+            .map(ResourcePermission::action)
+            .distinct()
+            .toList();
+        validateResources(resources);
+        validateActions(actions);
+
+        existing = resourcePermissionSpringRepository.findByResourceInAndActionIn(resources, actions)
+            .stream()
+            .collect(Collectors.toMap(ResourcePermissionEntityMapper::toDomain, entity -> entity));
+
+        entities = permissions.stream()
+            .distinct()
+            .map(permission -> Optional.ofNullable(existing.get(permission))
+                .orElseGet(() -> ResourcePermissionEntityMapper.toEntity(permission)))
+            .toList();
 
         created = resourcePermissionSpringRepository.saveAll(entities);
 
@@ -138,14 +170,38 @@ public final class JpaResourcePermissionRepository implements ResourcePermission
         return saved;
     }
 
-    private final void loadId(final ResourcePermissionEntity entity) {
-        final Optional<ResourcePermissionEntity> existing;
+    private final void validateActions(final Collection<String> actions) {
+        final Set<String> existing;
 
-        existing = resourcePermissionSpringRepository.findByResourceAndAction(entity.getResource(), entity.getAction());
-        if (existing.isPresent()) {
-            entity.setId(existing.get()
-                .getId());
-        }
+        existing = actionSpringRepository.findByNameIn(actions)
+            .stream()
+            .map(ActionEntity::getName)
+            .collect(Collectors.toSet());
+
+        actions.stream()
+            .filter(action -> !existing.contains(action))
+            .findFirst()
+            .ifPresent(action -> {
+                log.error("Missing action {}", action);
+                throw new MissingActionException(action);
+            });
+    }
+
+    private final void validateResources(final Collection<String> resources) {
+        final Set<String> existing;
+
+        existing = resourceSpringRepository.findByNameIn(resources)
+            .stream()
+            .map(ResourceEntity::getName)
+            .collect(Collectors.toSet());
+
+        resources.stream()
+            .filter(resource -> !existing.contains(resource))
+            .findFirst()
+            .ifPresent(resource -> {
+                log.error("Missing resource {}", resource);
+                throw new MissingResourceException(resource);
+            });
     }
 
 }

@@ -29,14 +29,12 @@ import java.util.Collection;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-import com.bernardomg.security.adapter.inbound.jpa.model.audit.AuditMetadata;
-import com.bernardomg.security.adapter.inbound.jpa.model.audit.AuditUserEntity;
 import com.bernardomg.security.adapter.inbound.jpa.model.role.RoleEntity;
 import com.bernardomg.security.adapter.inbound.jpa.model.user.UserEntity;
+import com.bernardomg.security.adapter.inbound.jpa.repository.audit.AuditMetadataMapper;
 import com.bernardomg.security.adapter.inbound.jpa.repository.permission.ResourcePermissionEntityMapper;
 import com.bernardomg.security.adapter.inbound.jpa.repository.role.RoleEntityMapper;
 import com.bernardomg.security.domain.audit.model.AuditDetails;
-import com.bernardomg.security.domain.audit.model.AuditDetails.AuditUser;
 import com.bernardomg.security.domain.permission.model.ResourcePermission;
 import com.bernardomg.security.domain.role.comparator.RoleComparator;
 import com.bernardomg.security.domain.role.model.Role;
@@ -70,10 +68,28 @@ public final class UserEntityMapper {
             .distinct()
             .collect(Collectors.toCollection(ArrayList::new));
 
-        audit = toDomain(user.getAudit());
+        audit = AuditMetadataMapper.toDomain(user.getAudit());
 
         return new User(user.getEmail(), user.getUsername(), user.getName(), user.getEnabled(), user.getNotExpired(),
             user.getNotLocked(), user.getPasswordNotExpired(), roles, permissions, audit);
+    }
+
+    public static final void toEntity(final UserEntity entity, final User user, final Collection<RoleEntity> roles) {
+        entity.setUsername(user.username());
+        entity.setName(user.name());
+        entity.setEmail(user.email());
+        entity.setEnabled(user.enabled());
+        entity.setNotExpired(user.notExpired());
+        entity.setNotLocked(user.notLocked());
+        entity.setPasswordNotExpired(user.passwordNotExpired());
+        if (entity.getRoles() == null) {
+            entity.setRoles(new ArrayList<>(roles));
+        } else if (!new ArrayList<>(entity.getRoles()).equals(new ArrayList<>(roles))) {
+            entity.getRoles()
+                .clear();
+            entity.getRoles()
+                .addAll(roles);
+        }
     }
 
     public static final UserEntity toEntity(final UserFilter user) {
@@ -89,31 +105,6 @@ public final class UserEntityMapper {
         entity.setPasswordNotExpired(user.passwordNotExpired());
 
         return entity;
-    }
-
-    private static final AuditUser toAuditDomain(final AuditUserEntity user) {
-        final AuditUser auditUser;
-
-        if (user == null) {
-            auditUser = null;
-        } else {
-            auditUser = new AuditUser(user.getEmail(), user.getUsername(), user.getName());
-        }
-
-        return auditUser;
-    }
-
-    private static final AuditDetails toDomain(final AuditMetadata audit) {
-        final AuditDetails auditDetails;
-
-        if (audit == null) {
-            auditDetails = new AuditDetails();
-        } else {
-            auditDetails = new AuditDetails(audit.getCreatedAt(), toAuditDomain(audit.getCreatedBy()),
-                audit.getUpdatedAt(), toAuditDomain(audit.getUpdatedBy()));
-        }
-
-        return auditDetails;
     }
 
     private UserEntityMapper() {

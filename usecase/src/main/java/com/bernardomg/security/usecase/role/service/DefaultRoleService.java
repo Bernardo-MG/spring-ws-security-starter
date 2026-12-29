@@ -24,9 +24,9 @@
 
 package com.bernardomg.security.usecase.role.service;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -107,13 +107,7 @@ public final class DefaultRoleService implements RoleService {
 
         log.trace("Creating role {} with permissions {}", role.name(), role.permissions());
 
-        // Verify the permissions exists
-        for (final ResourcePermission permission : role.permissions()) {
-            if (!resourcePermissionRepository.exists(permission.resource(), permission.action())) {
-                // TODO: send all missing in a single exception
-                throw new MissingResourcePermissionException(role.name());
-            }
-        }
+        validatePermissions(role.permissions());
 
         validatorCreate.validate(role);
 
@@ -161,16 +155,16 @@ public final class DefaultRoleService implements RoleService {
     }
 
     @Override
-    public final Optional<Role> getOne(final String role) {
-        final Optional<Role> read;
+    public final Role getOne(final String role) {
+        final Role read;
 
         log.trace("Reading role {}", role);
 
-        read = roleRepository.findOne(role);
-        if (read.isEmpty()) {
-            log.error("Missing role {}", role);
-            throw new MissingRoleException(role);
-        }
+        read = roleRepository.findOne(role)
+            .orElseThrow(() -> {
+                log.error("Missing role {}", role);
+                return new MissingRoleException(role);
+            });
 
         log.trace("Read role {}", role);
 
@@ -183,21 +177,14 @@ public final class DefaultRoleService implements RoleService {
 
         log.trace("Updating role {} using data {}", role.name(), role);
 
-        // Verify the role exists
-        if (!roleRepository.exists(role.name())) {
-            log.error("Missing role {}", role.name());
-            throw new MissingRoleException(role.name());
-        }
+        // Verify the role exists with the exact name used for saving
+        roleRepository.findOne(role.name())
+            .orElseThrow(() -> {
+                log.error("Missing role {}", role.name());
+                return new MissingRoleException(role.name());
+            });
 
-        // Verify the permissions exists
-        for (final ResourcePermission permission : role.permissions()) {
-            if (!resourcePermissionRepository.exists(permission.resource(), permission.action())) {
-                // TODO: send all missing in a single exception
-                throw new MissingResourcePermissionException(role.name());
-            }
-        }
-
-        // Verify the permissions exist
+        validatePermissions(role.permissions());
 
         validatorUpdate.validate(role);
 
@@ -206,6 +193,18 @@ public final class DefaultRoleService implements RoleService {
         log.trace("Updated role {} using data {}", role.name(), role);
 
         return updated;
+    }
+
+    private final void validatePermissions(final Collection<ResourcePermission> permissions) {
+        permissions.stream()
+            .filter(permission -> !resourcePermissionRepository.exists(permission.resource(), permission.action()))
+            .findFirst()
+            .ifPresent(permission -> {
+                // TODO: send all missing in a single exception
+                final String permissionName = permission.resource() + ":" + permission.action();
+                log.error("Missing permission {}", permissionName);
+                throw new MissingResourcePermissionException(permissionName);
+            });
     }
 
 }

@@ -21,7 +21,7 @@ import com.bernardomg.security.usecase.test.user.config.factory.UserConstants;
 import com.bernardomg.security.usecase.test.user.config.factory.Users;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("DefaultUserLoginAttempsService - check for locking")
+@DisplayName("DefaultUserLoginAttempsService - checkForLocking")
 class TestDefaultUserLoginAttempsServiceCheckForLocking {
 
     private UserLoginAttempsService service;
@@ -29,12 +29,8 @@ class TestDefaultUserLoginAttempsServiceCheckForLocking {
     @Mock
     private UserRepository          userRepository;
 
-    public TestDefaultUserLoginAttempsServiceCheckForLocking() {
-        super();
-    }
-
     @BeforeEach
-    public void setupService() {
+    void setupService() {
         service = new DefaultUserLoginAttempsService(UserConstants.MAX_LOGIN_ATTEMPTS, userRepository);
     }
 

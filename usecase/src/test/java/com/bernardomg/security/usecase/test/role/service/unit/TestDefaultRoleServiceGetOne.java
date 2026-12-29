@@ -23,7 +23,7 @@ import com.bernardomg.security.usecase.test.role.config.factory.RoleConstants;
 import com.bernardomg.security.usecase.test.role.config.factory.Roles;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("DefaultRoleService - get one")
+@DisplayName("DefaultRoleService - getOne")
 class TestDefaultRoleServiceGetOne {
 
     @Mock
@@ -35,41 +35,40 @@ class TestDefaultRoleServiceGetOne {
     @InjectMocks
     private DefaultRoleService           service;
 
-    public TestDefaultRoleServiceGetOne() {
-        super();
-    }
-
     @Test
     @DisplayName("When the role exists, then it is returned")
     void testGetOne() {
-        final Optional<Role> existing;
-        final Optional<Role> role;
+        final Role existing;
+        final Role role;
 
         // GIVEN
-        existing = Optional.of(Roles.withPermissions());
-        given(roleRepository.findOne(RoleConstants.NAME)).willReturn(existing);
+        existing = Roles.withPermissions();
+        given(roleRepository.findOne(RoleConstants.NAME)).willReturn(Optional.of(existing));
 
         // WHEN
         role = service.getOne(RoleConstants.NAME);
 
         // THEN
         Assertions.assertThat(role)
-            .contains(Roles.withPermissions());
+            .as("The existing role is returned")
+            .usingRecursiveComparison()
+            .isEqualTo(existing);
     }
 
     @Test
     @DisplayName("When the role does not exist, then an exception is thrown")
     void testGetOne_NoData() {
-        final ThrowingCallable execution;
+        final ThrowingCallable action;
 
         // GIVEN
         given(roleRepository.findOne(RoleConstants.NAME)).willReturn(Optional.empty());
 
         // WHEN
-        execution = () -> service.getOne(RoleConstants.NAME);
+        action = () -> service.getOne(RoleConstants.NAME);
 
         // THEN
-        Assertions.assertThatThrownBy(execution)
+        Assertions.assertThatThrownBy(action)
+            .as("The missing role is reported")
             .isInstanceOf(MissingRoleException.class);
     }
 

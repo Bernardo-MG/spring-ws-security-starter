@@ -24,9 +24,9 @@
 
 package com.bernardomg.security.adapter.inbound.jpa.repository.user;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -43,7 +43,9 @@ import com.bernardomg.pagination.springframework.SpringPagination;
 import com.bernardomg.security.adapter.inbound.jpa.model.role.RoleEntity;
 import com.bernardomg.security.adapter.inbound.jpa.model.user.UserEntity;
 import com.bernardomg.security.adapter.inbound.jpa.repository.role.RoleSpringRepository;
+import com.bernardomg.security.domain.role.exception.MissingRoleException;
 import com.bernardomg.security.domain.role.model.Role;
+import com.bernardomg.security.domain.user.exception.MissingUsernameException;
 import com.bernardomg.security.domain.user.filter.UserFilter;
 import com.bernardomg.security.domain.user.model.User;
 import com.bernardomg.security.domain.user.repository.UserRepository;
@@ -79,51 +81,40 @@ public final class JpaUserRepository implements UserRepository {
 
     @Override
     public final User activate(final String username, final String password) {
-        final Optional<UserEntity> read;
-        final UserEntity           user;
-        final UserEntity           updated;
-        final User                 result;
+        final UserEntity user;
+        final UserEntity updated;
+        final User       result;
 
         log.trace("Activating {}", username);
 
-        read = userSpringRepository.findByUsername(username);
-        if (read.isPresent()) {
-            user = read.get();
-            user.setPassword(password);
+        user = userSpringRepository.findByUsername(username)
+            .orElseThrow(() -> {
+                log.error("Missing username {}", username);
+                return new MissingUsernameException(username);
+            });
+        user.setPassword(password);
 
-            user.setEnabled(true);
-            user.setPasswordNotExpired(true);
-            updated = userSpringRepository.save(user);
-            result = UserEntityMapper.toDomain(updated);
+        user.setEnabled(true);
+        user.setPasswordNotExpired(true);
+        updated = userSpringRepository.save(user);
+        result = UserEntityMapper.toDomain(updated);
 
-            log.trace("Activated {}", result);
-        } else {
-            // TODO: Maybe return an optional
-            log.warn("User {} not found", username);
-            result = new User(null, null, null, false, false, false, false, List.of(), List.of());
-        }
+        log.trace("Activated {}", result);
 
         return result;
     }
 
     @Override
     public final void clearLoginAttempts(final String username) {
-        final Optional<UserEntity> existing;
-        final UserEntity           toSave;
-
         log.trace("Clearing login attempts for {}", username);
 
-        existing = userSpringRepository.findByUsername(username);
-        if (existing.isPresent()) {
-            toSave = existing.get();
-            toSave.setLoginAttempts(0);
+        userSpringRepository.findByUsername(username)
+            .ifPresentOrElse(user -> {
+                user.setLoginAttempts(0);
+                userSpringRepository.save(user);
 
-            userSpringRepository.save(toSave);
-
-            log.trace("Cleared login attempts for {}", username);
-        } else {
-            log.warn("User {} not found", username);
-        }
+                log.trace("Cleared login attempts for {}", username);
+            }, () -> log.warn("User {} not found", username));
     }
 
     @Override
@@ -267,82 +258,61 @@ public final class JpaUserRepository implements UserRepository {
 
     @Override
     public final int increaseLoginAttempts(final String username) {
-        final Optional<UserEntity> existing;
-        final UserEntity           toSave;
-        final int                  attempts;
 
         log.trace("Increasing login attempts for user {}", username);
 
-        // TODO: maybe this should be done by the service
-        existing = userSpringRepository.findByUsername(username);
-        if (existing.isPresent()) {
-            toSave = existing.get();
-            attempts = toSave.getLoginAttempts() + 1;
-            toSave.setLoginAttempts(attempts);
-
-            userSpringRepository.save(toSave);
-
-            log.trace("Increased login attempts for user {} to {}", username, attempts);
-        } else {
-            attempts = -1;
-            log.warn("User {} doesn't exist", username);
-        }
-
-        return attempts;
+        return userSpringRepository.findByUsername(username)
+            .map(this::increaseLoginAttempts)
+            .orElseGet(() -> {
+                log.warn("User {} doesn't exist", username);
+                return -1;
+            });
     }
 
     @Override
     public final User lock(final String username) {
-        final Optional<UserEntity> read;
-        final UserEntity           user;
-        final UserEntity           updated;
-        final User                 result;
+        final UserEntity user;
+        final UserEntity updated;
+        final User       result;
 
         log.trace("Locking user {}", username);
 
         // TODO: maybe this should be done by the service
-        read = userSpringRepository.findByUsername(username);
-        if (read.isPresent()) {
-            user = read.get();
-            user.setNotLocked(false);
-            updated = userSpringRepository.save(user);
-            result = UserEntityMapper.toDomain(updated);
+        user = userSpringRepository.findByUsername(username)
+            .orElseThrow(() -> {
+                log.error("Missing username {}", username);
+                return new MissingUsernameException(username);
+            });
+        user.setNotLocked(false);
+        updated = userSpringRepository.save(user);
+        result = UserEntityMapper.toDomain(updated);
 
-            log.trace("Locked user {}", username);
-        } else {
-            // TODO: Maybe return an optional
-            result = new User(null, null, null, false, false, false, false, List.of(), List.of());
-            log.warn("User {} doesn't exist", username);
-        }
+        log.trace("Locked user {}", username);
 
         return result;
     }
 
     @Override
     public final User resetPassword(final String username, final String password) {
-        final Optional<UserEntity> read;
-        final UserEntity           user;
-        final UserEntity           updated;
-        final User                 result;
+        final UserEntity user;
+        final UserEntity updated;
+        final User       result;
 
-        log.trace("Resetting pasword for {}", username);
+        log.trace("Resetting password for {}", username);
 
         // TODO: maybe this should be done by the service
-        read = userSpringRepository.findByUsername(username);
-        if (read.isPresent()) {
-            user = read.get();
-            user.setPassword(password);
+        user = userSpringRepository.findByUsername(username)
+            .orElseThrow(() -> {
+                log.error("Missing username {}", username);
+                return new MissingUsernameException(username);
+            });
+        user.setPassword(password);
 
-            user.setPasswordNotExpired(true);
-            updated = userSpringRepository.save(user);
-            result = UserEntityMapper.toDomain(updated);
+        user.setPasswordNotExpired(true);
+        updated = userSpringRepository.save(user);
+        result = UserEntityMapper.toDomain(updated);
 
-            log.trace("Resetted pasword for {}", username);
-        } else {
-            // TODO: Maybe return an optional
-            result = new User(null, null, null, false, false, false, false, List.of(), List.of());
-            log.warn("User {} doesn't exist", username);
-        }
+        log.trace("Reset password for {}", username);
 
         return result;
     }
@@ -356,18 +326,12 @@ public final class JpaUserRepository implements UserRepository {
 
         log.trace("Saving user");
 
-        entity = toEntity(user);
-
         existing = userSpringRepository.findByUsername(user.username());
-        if (existing.isPresent()) {
-            entity.setId(existing.get()
-                .getId());
-            entity.setPassword(existing.get()
-                .getPassword());
-            entity.setLoginAttempts(existing.get()
-                .getLoginAttempts());
-        } else {
+        entity = existing.orElseGet(UserEntity::new);
+        updateEntity(entity, user);
+        if (existing.isEmpty()) {
             entity.setPassword("");
+            entity.setLoginAttempts(0);
         }
 
         saved = userSpringRepository.save(entity);
@@ -386,7 +350,9 @@ public final class JpaUserRepository implements UserRepository {
 
         log.trace("Saving user {} with password", user);
 
-        entity = toEntity(user);
+        entity = new UserEntity();
+        updateEntity(entity, user);
+        entity.setLoginAttempts(0);
         entity.setPassword(password);
 
         saved = userSpringRepository.save(entity);
@@ -398,40 +364,51 @@ public final class JpaUserRepository implements UserRepository {
         return created;
     }
 
-    private final RoleEntity toEntity(final Role role) {
-        final Optional<RoleEntity> read;
+    private final int increaseLoginAttempts(final UserEntity user) {
+        final int updatedAttempts;
 
-        // TODO: move to mapper
+        updatedAttempts = user.getLoginAttempts() + 1;
+        user.setLoginAttempts(updatedAttempts);
+        userSpringRepository.save(user);
 
-        read = roleSpringRepository.findByName(role.name());
+        log.trace("Increased login attempts for user {} to {}", user.getUsername(), updatedAttempts);
 
-        return read.orElse(null);
+        return updatedAttempts;
     }
 
-    private final UserEntity toEntity(final User user) {
-        final Collection<RoleEntity> roles;
-        final UserEntity             entity;
+    private final Collection<RoleEntity> loadRoles(final Collection<Role> roles) {
+        final Collection<String>      names;
+        final Map<String, RoleEntity> existing;
 
-        // TODO: move to mapper
+        names = roles.stream()
+            .map(Role::name)
+            .distinct()
+            .toList();
 
-        roles = user.roles()
+        existing = roleSpringRepository.findByNameIn(names)
             .stream()
-            .map(this::toEntity)
-            .filter(Objects::nonNull)
-            .collect(Collectors.toCollection(ArrayList::new));
+            .collect(Collectors.toMap(RoleEntity::getName, entity -> entity));
 
-        entity = new UserEntity();
-        entity.setUsername(user.username());
-        entity.setName(user.name());
-        entity.setEmail(user.email());
-        entity.setEnabled(user.enabled());
-        entity.setNotExpired(user.notExpired());
-        entity.setNotLocked(user.notLocked());
-        entity.setPasswordNotExpired(user.passwordNotExpired());
-        entity.setRoles(roles);
-        entity.setLoginAttempts(0);
+        return names.stream()
+            .map(name -> Optional.ofNullable(existing.get(name))
+                .orElseThrow(() -> {
+                    log.error("Missing role {}", name);
+                    return new MissingRoleException(name);
+                }))
+            .toList();
+    }
 
-        return entity;
+    private final void updateEntity(final UserEntity entity, final User user) {
+        final Collection<RoleEntity> roles;
+
+        if (user.roles()
+            .isEmpty()) {
+            roles = List.of();
+        } else {
+            roles = loadRoles(user.roles());
+        }
+
+        UserEntityMapper.toEntity(entity, user, roles);
     }
 
 }

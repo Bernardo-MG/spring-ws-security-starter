@@ -65,6 +65,11 @@ public final class Users {
             List.of(Roles.withSinglePermission()), List.of(ResourcePermissions.create()));
     }
 
+    public static final User nameChangeWithoutRoles() {
+        return new User(UserConstants.EMAIL, UserConstants.USERNAME, UserConstants.CHANGED_NAME, true, true, true, true,
+            List.of(), List.of());
+    }
+
     public static final User newlyCreated() {
         return new User(UserConstants.EMAIL, UserConstants.USERNAME, UserConstants.NAME, false, true, true, false,
             List.of(), List.of());

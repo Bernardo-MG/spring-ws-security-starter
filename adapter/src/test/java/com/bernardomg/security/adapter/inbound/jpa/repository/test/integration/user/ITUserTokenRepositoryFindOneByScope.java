@@ -17,7 +17,7 @@ import com.bernardomg.security.domain.user.model.UserToken;
 import com.bernardomg.security.domain.user.repository.UserTokenRepository;
 
 @IntegrationTest
-@DisplayName("UserTokenRepository - find one by scope")
+@DisplayName("JpaUserTokenRepository - findOneByScope")
 class ITUserTokenRepositoryFindOneByScope {
 
     @Autowired

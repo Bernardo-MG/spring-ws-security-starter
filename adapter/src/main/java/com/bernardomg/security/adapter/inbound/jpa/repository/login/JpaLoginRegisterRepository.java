@@ -25,7 +25,6 @@
 package com.bernardomg.security.adapter.inbound.jpa.repository.login;
 
 import java.util.Objects;
-import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -91,20 +90,15 @@ public final class JpaLoginRegisterRepository implements LoginRegisterRepository
 
     @Override
     public final LoginRegister save(final LoginRegister register) {
-        final LoginRegisterEntity           entity;
-        final LoginRegisterEntity           saved;
-        final LoginRegister                 created;
-        final Optional<LoginRegisterEntity> read;
+        final LoginRegisterEntity entity;
+        final LoginRegisterEntity saved;
+        final LoginRegister       created;
 
         log.debug("Saving login register {}", register);
 
-        read = loginRegisterSpringRepository.findByUsernameAndDate(register.username(), register.date());
-
-        if (read.isPresent()) {
-            entity = LoginRegisterEntityMapper.toEntity(read.get(), register);
-        } else {
-            entity = LoginRegisterEntityMapper.toEntity(register);
-        }
+        entity = loginRegisterSpringRepository.findByUsernameAndDate(register.username(), register.date())
+            .map(existing -> LoginRegisterEntityMapper.toEntity(existing, register))
+            .orElseGet(() -> LoginRegisterEntityMapper.toEntity(register));
 
         userSpringRepository.findByUsername(register.username())
             .ifPresent(entity::setUser);

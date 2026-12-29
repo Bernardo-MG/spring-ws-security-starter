@@ -23,7 +23,7 @@ import com.bernardomg.security.usecase.login.service.DefaultLoginRegisterService
 import com.bernardomg.security.usecase.test.user.config.factory.UserConstants;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("DefaultLoginRegisterService - register log in")
+@DisplayName("DefaultLoginRegisterService - register")
 class TestLoginRegisterServiceRegister {
 
     private final Instant                 dayEnd   = LocalDate.now()
@@ -58,15 +58,13 @@ class TestLoginRegisterServiceRegister {
         register = loginRegisterCaptor.getValue();
 
         SoftAssertions.assertSoftly(softly -> {
-            softly.assertThat(register.loggedIn())
-                .as("logged in")
-                .isTrue();
-            softly.assertThat(register.username())
-                .as("username")
-                .isEqualTo(UserConstants.USERNAME);
+            softly.assertThat(register)
+                .as("The login register contains the result and username")
+                .extracting(LoginRegister::loggedIn, LoginRegister::username)
+                .containsExactly(true, UserConstants.USERNAME);
 
             softly.assertThat(register.date())
-                .as("date")
+                .as("The login register date is within the current day")
                 .isBetween(dayStart, dayEnd);
         });
     }
@@ -85,15 +83,13 @@ class TestLoginRegisterServiceRegister {
         register = loginRegisterCaptor.getValue();
 
         SoftAssertions.assertSoftly(softly -> {
-            softly.assertThat(register.loggedIn())
-                .as("logged in")
-                .isFalse();
-            softly.assertThat(register.username())
-                .as("username")
-                .isEqualTo(UserConstants.USERNAME);
+            softly.assertThat(register)
+                .as("The login register contains the result and username")
+                .extracting(LoginRegister::loggedIn, LoginRegister::username)
+                .containsExactly(false, UserConstants.USERNAME);
 
             softly.assertThat(register.date())
-                .as("date")
+                .as("The login register date is within the current day")
                 .isBetween(dayStart, dayEnd);
         });
     }

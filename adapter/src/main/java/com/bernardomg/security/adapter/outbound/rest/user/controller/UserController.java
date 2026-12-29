@@ -25,7 +25,6 @@
 package com.bernardomg.security.adapter.outbound.rest.user.controller;
 
 import java.util.List;
-import java.util.Optional;
 
 import org.springframework.web.bind.annotation.RestController;
 
@@ -113,7 +112,7 @@ public class UserController implements UserApi {
     @Override
     @RequireResourceAuthorization(resource = "USER", action = Actions.READ)
     public UserResponseDto getOneUser(final String user) {
-        final Optional<User> found;
+        final User found;
 
         found = service.getOne(user);
 

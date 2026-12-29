@@ -10,20 +10,22 @@ import org.springframework.beans.factory.annotation.Autowired;
 import com.bernardomg.pagination.domain.Page;
 import com.bernardomg.pagination.domain.Pagination;
 import com.bernardomg.pagination.domain.Sorting;
-import com.bernardomg.security.adapter.inbound.jpa.repository.test.config.pagination.AbstractPaginationIT;
+import com.bernardomg.security.adapter.inbound.jpa.repository.test.config.pagination.PaginationTestSupport;
+import com.bernardomg.security.adapter.test.config.annotation.IntegrationTest;
 import com.bernardomg.security.adapter.test.config.permission.annotation.SinglePermission;
 import com.bernardomg.security.adapter.test.config.permission.factory.ResourcePermissions;
 import com.bernardomg.security.domain.permission.model.ResourcePermission;
 import com.bernardomg.security.domain.permission.repository.ResourcePermissionRepository;
 
-@DisplayName("ResourcePermissionRepository - find all - pagination")
+@DisplayName("JpaResourcePermissionRepository - findAll")
+@IntegrationTest
 @SinglePermission
-class ITResourcePermissionRepositoryFindAllPagination extends AbstractPaginationIT<ResourcePermission> {
+class ITResourcePermissionRepositoryFindAllPagination extends PaginationTestSupport<ResourcePermission> {
 
     @Autowired
     private ResourcePermissionRepository repository;
 
-    public ITResourcePermissionRepositoryFindAllPagination() {
+    ITResourcePermissionRepositoryFindAllPagination() {
         super(1);
     }
 
@@ -36,13 +38,23 @@ class ITResourcePermissionRepositoryFindAllPagination extends AbstractPagination
     }
 
     @Test
-    @DisplayName("When the first page is requested, then all page data is returned")
+    @DisplayName("When the first page is requested, then its data is returned")
     void testFindAll_Page1_Data() {
-        testPageData(1, ResourcePermissions.create());
+        final Page<ResourcePermission> permissions;
+        final Pagination               pagination;
+
+        // GIVEN
+        pagination = new Pagination(1, 1);
+
+        // WHEN
+        permissions = read(pagination);
+
+        // THEN
+        assertPageContents(permissions, ResourcePermissions.create());
     }
 
     @Test
-    @DisplayName("When the second page is requested, then all page data is returned")
+    @DisplayName("When the second page is requested, then no data is returned")
     void testFindAll_Page2_Data() {
         final Page<ResourcePermission> permissions;
         final Pagination               pagination;
@@ -57,9 +69,42 @@ class ITResourcePermissionRepositoryFindAllPagination extends AbstractPagination
 
         // THEN
         Assertions.assertThat(permissions)
+            .as("The second page is empty")
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
             .isEmpty();
+    }
+
+    @Test
+    @DisplayName("When a page is returned, then its metadata matches the request and result")
+    void testFindAll_PageMetadata() {
+        final Page<ResourcePermission> permissions;
+        final Pagination               pagination;
+
+        // GIVEN
+        pagination = new Pagination(1, 1);
+
+        // WHEN
+        permissions = read(pagination);
+
+        // THEN
+        assertPageMetadata(permissions, 1);
+    }
+
+    @Test
+    @DisplayName("When a page size is requested, then the response contains that many records")
+    void testFindAll_PageSize() {
+        final Page<ResourcePermission> permissions;
+        final Pagination               pagination;
+
+        // GIVEN
+        pagination = new Pagination(1, 1);
+
+        // WHEN
+        permissions = read(pagination);
+
+        // THEN
+        assertPageSize(permissions);
     }
 
 }

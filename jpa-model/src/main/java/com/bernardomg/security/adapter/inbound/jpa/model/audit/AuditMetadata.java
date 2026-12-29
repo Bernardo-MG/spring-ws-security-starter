@@ -89,7 +89,7 @@ public class AuditMetadata implements Serializable {
 
     @Override
     public int hashCode() {
-        return Objects.hash(createdAt, createdBy, updatedAt, updatedBy);
+        return Objects.hash(createdAt, createdById, updatedAt, updatedById);
     }
 
     public void setCreatedAt(final Instant createdAt) {

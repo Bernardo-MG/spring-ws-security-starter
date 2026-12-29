@@ -111,7 +111,7 @@ public class RoleController implements RoleApi {
     @Override
     @RequireResourceAuthorization(resource = "ROLE", action = Actions.READ)
     public RoleResponseDto getOneRole(final String role) {
-        final Optional<Role> found;
+        final Role found;
 
         found = service.getOne(role);
 

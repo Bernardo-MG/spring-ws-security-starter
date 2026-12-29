@@ -1,31 +1,12 @@
-/**
- * The MIT License (MIT)
- * <p>
- * Copyright (c) 2023-2025 the original author or authors.
- * <p>
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- * <p>
- * The above copyright notice and this permission notice shall be included in
- * all copies or substantial portions of the Software.
- * <p>
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
- */
 
 package com.bernardomg.security.usecase.test.role.service.unit;
 
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 
 import org.assertj.core.api.Assertions;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
@@ -62,31 +43,73 @@ class TestDefaultRoleServiceUpdate {
     @InjectMocks
     private DefaultRoleService           service;
 
-    public TestDefaultRoleServiceUpdate() {
-        super();
+    @Test
+    @DisplayName("When the role name has different casing from an existing role, then an exception is thrown")
+    void testUpdate_DifferentCase() {
+        final Role             data;
+        final ThrowingCallable action;
+
+        // GIVEN
+        data = new Role(RoleConstants.NAME.toUpperCase(Locale.ROOT), List.of());
+
+        given(roleRepository.findOne(data.name())).willReturn(Optional.empty());
+
+        // WHEN
+        action = () -> service.update(data);
+
+        // THEN
+        Assertions.assertThatThrownBy(action)
+            .as("A role with a different case is not created by an update")
+            .isInstanceOf(MissingRoleException.class);
     }
 
     @Test
     @DisplayName("When permissions are duplicated, then an exception is thrown")
     void testUpdate_DuplicatedPermission() {
-        final ThrowingCallable executable;
+        final ThrowingCallable action;
         final Role             data;
         final FieldFailure     failure;
 
         // GIVEN
         data = Roles.duplicatedPermission();
 
-        given(roleRepository.exists(RoleConstants.NAME)).willReturn(true);
+        given(roleRepository.findOne(RoleConstants.NAME)).willReturn(Optional.of(Roles.withoutPermissions()));
         given(resourcePermissionRepository.exists(PermissionConstants.DATA, PermissionConstants.CREATE))
             .willReturn(true);
 
         // WHEN
-        executable = () -> service.update(data);
+        action = () -> service.update(data);
 
         // THEN
         failure = new FieldFailure("duplicated", "permissions[]", "permissions[].duplicated", 1L);
 
-        ValidationAssertions.assertThatFieldFails(executable, failure);
+        ValidationAssertions.assertThatFieldFails(action, failure);
+    }
+
+    @Test
+    @DisplayName("When a role has existing and missing permissions, then the first missing permission is reported")
+    void testUpdate_MixedPermissions_FirstMissing() {
+        final Role                               role;
+        final ThrowingCallable                   action;
+        final MissingResourcePermissionException exception;
+
+        // GIVEN
+        role = Roles.withPermissions();
+
+        given(roleRepository.findOne(RoleConstants.NAME)).willReturn(Optional.of(Roles.withoutPermissions()));
+        given(resourcePermissionRepository.exists(PermissionConstants.DATA, PermissionConstants.CREATE))
+            .willReturn(true);
+        given(resourcePermissionRepository.exists(PermissionConstants.DATA, PermissionConstants.DELETE))
+            .willReturn(false);
+
+        // WHEN
+        action = () -> service.update(role);
+        exception = Assertions.catchThrowableOfType(MissingResourcePermissionException.class, action);
+
+        // THEN
+        Assertions.assertThat(exception.getName())
+            .as("The first missing resource permission is identified")
+            .isEqualTo(PermissionConstants.DATA + ":" + PermissionConstants.DELETE);
     }
 
     @Test
@@ -97,7 +120,7 @@ class TestDefaultRoleServiceUpdate {
         // GIVEN
         data = Roles.withPermissions();
 
-        given(roleRepository.exists(RoleConstants.NAME)).willReturn(true);
+        given(roleRepository.findOne(RoleConstants.NAME)).willReturn(Optional.of(Roles.withoutPermissions()));
         given(resourcePermissionRepository.exists(PermissionConstants.DATA, PermissionConstants.CREATE))
             .willReturn(true);
         given(resourcePermissionRepository.exists(PermissionConstants.DATA, PermissionConstants.DELETE))
@@ -122,7 +145,7 @@ class TestDefaultRoleServiceUpdate {
         // GIVEN
         data = Roles.withPermissions();
 
-        given(roleRepository.exists(RoleConstants.NAME)).willReturn(true);
+        given(roleRepository.findOne(RoleConstants.NAME)).willReturn(Optional.of(Roles.withoutPermissions()));
         given(roleRepository.save(ArgumentMatchers.any())).willReturn(Roles.withPermissions());
         given(resourcePermissionRepository.exists(PermissionConstants.DATA, PermissionConstants.CREATE))
             .willReturn(true);
@@ -137,6 +160,7 @@ class TestDefaultRoleServiceUpdate {
 
         // THEN
         Assertions.assertThat(role)
+            .as("When updating a role with multiple permissions, then the updated role is returned (role)")
             .isEqualTo(Roles.withPermissions());
     }
 
@@ -148,7 +172,7 @@ class TestDefaultRoleServiceUpdate {
         // GIVEN
         data = Roles.withoutPermissions();
 
-        given(roleRepository.exists(RoleConstants.NAME)).willReturn(true);
+        given(roleRepository.findOne(RoleConstants.NAME)).willReturn(Optional.of(Roles.withoutPermissions()));
 
         // WHEN
         service.update(data);
@@ -166,7 +190,7 @@ class TestDefaultRoleServiceUpdate {
         // GIVEN
         data = Roles.withoutPermissions();
 
-        given(roleRepository.exists(RoleConstants.NAME)).willReturn(true);
+        given(roleRepository.findOne(RoleConstants.NAME)).willReturn(Optional.of(Roles.withoutPermissions()));
         given(roleRepository.save(ArgumentMatchers.any())).willReturn(Roles.withoutPermissions());
 
         // WHEN
@@ -174,46 +198,49 @@ class TestDefaultRoleServiceUpdate {
 
         // THEN
         Assertions.assertThat(role)
+            .as("When updating a role without permissions, then the updated role is returned (role)")
             .isEqualTo(Roles.withoutPermissions());
     }
 
     @Test
     @DisplayName("When a permission does not exist, then an exception is thrown")
     void testUpdate_NotExistingPermission() {
-        final ThrowingCallable execution;
+        final ThrowingCallable action;
         final Role             data;
 
         // GIVEN
         data = Roles.withSinglePermission();
 
-        given(roleRepository.exists(RoleConstants.NAME)).willReturn(true);
+        given(roleRepository.findOne(RoleConstants.NAME)).willReturn(Optional.of(Roles.withoutPermissions()));
         given(resourcePermissionRepository.exists(PermissionConstants.DATA, PermissionConstants.CREATE))
             .willReturn(false);
 
         // WHEN
-        execution = () -> service.update(data);
+        action = () -> service.update(data);
 
         // THEN
-        Assertions.assertThatThrownBy(execution)
+        Assertions.assertThatThrownBy(action)
+            .as("When a permission does not exist, then an exception is thrown (action)")
             .isInstanceOf(MissingResourcePermissionException.class);
     }
 
     @Test
     @DisplayName("When the role does not exist, then an exception is thrown")
     void testUpdate_NotExistingRole() {
-        final ThrowingCallable execution;
+        final ThrowingCallable action;
         final Role             data;
 
         // GIVEN
         data = Roles.withoutPermissions();
 
-        given(roleRepository.exists(RoleConstants.NAME)).willReturn(false);
+        given(roleRepository.findOne(RoleConstants.NAME)).willReturn(Optional.empty());
 
         // WHEN
-        execution = () -> service.update(data);
+        action = () -> service.update(data);
 
         // THEN
-        Assertions.assertThatThrownBy(execution)
+        Assertions.assertThatThrownBy(action)
+            .as("When the role does not exist, then an exception is thrown (action)")
             .isInstanceOf(MissingRoleException.class);
     }
 

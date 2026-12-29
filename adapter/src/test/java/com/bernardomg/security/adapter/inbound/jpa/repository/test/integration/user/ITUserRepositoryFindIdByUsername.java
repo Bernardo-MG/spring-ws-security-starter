@@ -14,7 +14,7 @@ import com.bernardomg.security.adapter.test.config.user.factory.UserConstants;
 import com.bernardomg.security.domain.user.repository.UserRepository;
 
 @IntegrationTest
-@DisplayName("UserRepository - find id by username")
+@DisplayName("JpaUserRepository - findIdByUsername")
 class ITUserRepositoryFindIdByUsername {
 
     @Autowired
@@ -23,7 +23,7 @@ class ITUserRepositoryFindIdByUsername {
     @Test
     @DisplayName("When looking up an enabled user by username, then its id is returned")
     @EnabledUserWithRole
-    void testFindOne_Enabled() {
+    void testFindIdByUsername_Enabled() {
         final Optional<Long> result;
 
         // WHEN
@@ -31,12 +31,13 @@ class ITUserRepositoryFindIdByUsername {
 
         // THEN
         Assertions.assertThat(result)
+            .as("When looking up an enabled user by username, then its id is returned (result)")
             .contains(UserConstants.ID);
     }
 
     @Test
     @DisplayName("When no user matches the username, then nothing is returned")
-    void testFindOne_NoData() {
+    void testFindIdByUsername_NoData() {
         final Optional<Long> result;
 
         // WHEN
@@ -44,6 +45,7 @@ class ITUserRepositoryFindIdByUsername {
 
         // THEN
         Assertions.assertThat(result)
+            .as("When no user matches the username, then nothing is returned (result)")
             .isEmpty();
     }
 

@@ -3,7 +3,7 @@ package com.bernardomg.security.usecase.test.login.service.unit;
 
 import static org.mockito.BDDMockito.given;
 
-import org.assertj.core.api.SoftAssertions;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,7 +22,7 @@ import com.bernardomg.security.usecase.test.login.config.factory.Credentialses;
 import com.bernardomg.security.usecase.test.user.config.factory.LoginUsers;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("TokenLoginService - log in")
+@DisplayName("TokenLoginService - login")
 class TestTokenLoginService {
 
     @Mock
@@ -51,14 +51,9 @@ class TestTokenLoginService {
         status = service.login(Credentialses.valid());
 
         // THEN
-        SoftAssertions.assertSoftly(softly -> {
-            softly.assertThat(status.logged())
-                .as("logged")
-                .isTrue();
-            softly.assertThat(status.token())
-                .as("token")
-                .isEqualTo(Tokens.TOKEN);
-        });
+        Assertions.assertThat(status)
+            .as("The login status and token")
+            .isEqualTo(new TokenLoginStatus(true, Tokens.TOKEN));
     }
 
     @Test
@@ -73,14 +68,9 @@ class TestTokenLoginService {
         status = service.login(Credentialses.valid());
 
         // THEN
-        SoftAssertions.assertSoftly(softly -> {
-            softly.assertThat(status.logged())
-                .as("logged")
-                .isFalse();
-            softly.assertThat(status.token())
-                .as("token")
-                .isEmpty();
-        });
+        Assertions.assertThat(status)
+            .as("The login status and token")
+            .isEqualTo(new TokenLoginStatus(false, ""));
     }
 
 }

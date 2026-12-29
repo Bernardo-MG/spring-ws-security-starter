@@ -3,7 +3,6 @@ package com.bernardomg.security.adapter.inbound.spring.initializer.loader;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -44,6 +43,8 @@ class TestSpringResourcePermissionConfigLoader {
         final Collection<PermissionConfig> result;
         final PermissionConfigLoader       loader;
         final Resource                     resource;
+        final PermissionConfig             expected;
+        final ResourcePermissionConfig     permission;
 
         // GIVEN
         resource = createResource("permissions.yml", """
@@ -56,32 +57,22 @@ class TestSpringResourcePermissionConfigLoader {
                 """);
         loader = new SpringResourcePermissionConfigLoader(List.of(resource));
 
+        permission = new ResourcePermissionConfig();
+        permission.setResource("data");
+        permission.setActions(List.of("create"));
+
+        expected = new PermissionConfig();
+        expected.setActions(List.of("create"));
+        expected.setPermissions(List.of(permission));
+
         // WHEN
         result = loader.load();
 
         // THEN
-        assertSoftly(softly -> {
-            final PermissionConfig         config;
-            final ResourcePermissionConfig permission;
-
-            softly.assertThat(result)
-                .hasSize(1);
-
-            config = result.iterator()
-                .next();
-            softly.assertThat(config.getActions())
-                .containsExactly("create");
-            softly.assertThat(config.getPermissions())
-                .hasSize(1);
-
-            permission = config.getPermissions()
-                .iterator()
-                .next();
-            softly.assertThat(permission.getResource())
-                .isEqualTo("data");
-            softly.assertThat(permission.getActions())
-                .containsExactly("create");
-        });
+        assertThat(result).as("The loaded permission configuration")
+            .singleElement()
+            .usingRecursiveComparison()
+            .isEqualTo(expected);
     }
 
     @Test
@@ -99,19 +90,10 @@ class TestSpringResourcePermissionConfigLoader {
         result = loader.load();
 
         // THEN
-        assertSoftly(softly -> {
-            final PermissionConfig config;
-
-            softly.assertThat(result)
-                .hasSize(1);
-
-            config = result.iterator()
-                .next();
-            softly.assertThat(config.getActions())
-                .isEmpty();
-            softly.assertThat(config.getPermissions())
-                .isEmpty();
-        });
+        assertThat(result).as("The loaded empty permission configuration")
+            .singleElement()
+            .usingRecursiveComparison()
+            .isEqualTo(new PermissionConfig());
     }
 
     @Test
@@ -130,7 +112,8 @@ class TestSpringResourcePermissionConfigLoader {
         exception = catchThrowableOfType(UncheckedIOException.class, loader::load);
 
         // THEN
-        assertThat(exception).isNotNull()
+        assertThat(exception).as("When the permissions resource is missing, then an exception is thrown (exception)")
+            .isNotNull()
             .hasCauseInstanceOf(IOException.class)
             .hasRootCauseMessage("Missing permissions resource " + resource);
     }
@@ -164,16 +147,9 @@ class TestSpringResourcePermissionConfigLoader {
             .toList();
 
         // THEN
-        assertSoftly(softly -> {
-            softly.assertThat(result)
-                .hasSize(2);
-            softly.assertThat(result.get(0)
-                .getActions())
-                .containsExactly("create");
-            softly.assertThat(result.get(1)
-                .getActions())
-                .containsExactly("read");
-        });
+        assertThat(result).as("The configurations contain the actions in resource order")
+            .extracting(PermissionConfig::getActions)
+            .containsExactly(List.of("create"), List.of("read"));
     }
 
     @Test
@@ -189,7 +165,8 @@ class TestSpringResourcePermissionConfigLoader {
         result = loader.load();
 
         // THEN
-        assertThat(result).isEmpty();
+        assertThat(result).as("When no resources are available, then no configurations are produced (result)")
+            .isEmpty();
     }
 
 }

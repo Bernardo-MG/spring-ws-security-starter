@@ -17,7 +17,7 @@ import com.bernardomg.security.usecase.login.service.DefaultUserLoginAttempsServ
 import com.bernardomg.security.usecase.test.user.config.factory.UserConstants;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("DefaultUserLoginAttempsService - clear login attempts")
+@DisplayName("DefaultUserLoginAttempsService - clearLoginAttempts")
 class TestDefaultUserLoginAttempsServiceClear {
 
     private DefaultUserLoginAttempsService service;
@@ -25,18 +25,14 @@ class TestDefaultUserLoginAttempsServiceClear {
     @Mock
     private UserRepository                 userRepository;
 
-    public TestDefaultUserLoginAttempsServiceClear() {
-        super();
-    }
-
     @BeforeEach
-    public void setupService() {
+    void setupService() {
         service = new DefaultUserLoginAttempsService(UserConstants.MAX_LOGIN_ATTEMPTS, userRepository);
     }
 
     @Test
     @DisplayName("When clearing attempts for a user at the maximum limit, then the attempts are cleared")
-    void testCheckForLocking_MaxAttempts() {
+    void testClearLoginAttempts_MaxAttempts() {
         // GIVEN
         given(userRepository.findLoginAttempts(UserConstants.USERNAME)).willReturn(UserConstants.MAX_LOGIN_ATTEMPTS);
 
@@ -49,7 +45,7 @@ class TestDefaultUserLoginAttempsServiceClear {
 
     @Test
     @DisplayName("When the user has no login attempts, then nothing is changed")
-    void testCheckForLocking_NoAttempts() {
+    void testClearLoginAttempts_NoAttempts() {
         // GIVEN
         given(userRepository.findLoginAttempts(UserConstants.USERNAME)).willReturn(0);
 

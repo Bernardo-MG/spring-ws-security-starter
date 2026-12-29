@@ -24,6 +24,7 @@
 
 package com.bernardomg.security.adapter.inbound.jpa.repository.role;
 
+import java.util.Collection;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -63,5 +64,7 @@ public interface RoleSpringRepository extends JpaRepository<RoleEntity, Long> {
      * @return the role for the received name
      */
     public Optional<RoleEntity> findByName(final String name);
+
+    public Collection<RoleEntity> findByNameIn(final Collection<String> names);
 
 }

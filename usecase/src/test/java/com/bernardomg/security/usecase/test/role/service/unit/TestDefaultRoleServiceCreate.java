@@ -38,14 +38,35 @@ class TestDefaultRoleServiceCreate {
     @InjectMocks
     private DefaultRoleService           service;
 
-    public TestDefaultRoleServiceCreate() {
-        super();
+    @Test
+    @DisplayName("When a role has existing and missing permissions, then the first missing permission is reported")
+    void testCreate_MixedPermissions_FirstMissing() {
+        final Role                               role;
+        final ThrowingCallable                   action;
+        final MissingResourcePermissionException exception;
+
+        // GIVEN
+        role = Roles.withPermissions();
+
+        given(resourcePermissionRepository.exists(PermissionConstants.DATA, PermissionConstants.CREATE))
+            .willReturn(true);
+        given(resourcePermissionRepository.exists(PermissionConstants.DATA, PermissionConstants.DELETE))
+            .willReturn(false);
+
+        // WHEN
+        action = () -> service.create(role);
+        exception = Assertions.catchThrowableOfType(MissingResourcePermissionException.class, action);
+
+        // THEN
+        Assertions.assertThat(exception.getName())
+            .as("The first missing resource permission is identified")
+            .isEqualTo(PermissionConstants.DATA + ":" + PermissionConstants.DELETE);
     }
 
     @Test
     @DisplayName("When the role name is empty, then a validation exception is thrown")
     void testCreate_NameEmpty() {
-        final ThrowingCallable executable;
+        final ThrowingCallable action;
         final FieldFailure     failure;
         final Role             toCreate;
 
@@ -53,18 +74,18 @@ class TestDefaultRoleServiceCreate {
         toCreate = Roles.noName();
 
         // WHEN
-        executable = () -> service.create(toCreate);
+        action = () -> service.create(toCreate);
 
         // THEN
         failure = new FieldFailure("empty", "name", "name.empty", "");
 
-        ValidationAssertions.assertThatFieldFails(executable, failure);
+        ValidationAssertions.assertThatFieldFails(action, failure);
     }
 
     @Test
     @DisplayName("When the role name already exists, then a validation exception is thrown")
     void testCreate_NameExists() {
-        final ThrowingCallable executable;
+        final ThrowingCallable action;
         final FieldFailure     failure;
         final Role             toCreate;
 
@@ -75,12 +96,12 @@ class TestDefaultRoleServiceCreate {
         given(roleRepository.exists(RoleConstants.NAME)).willReturn(true);
 
         // WHEN
-        executable = () -> service.create(toCreate);
+        action = () -> service.create(toCreate);
 
         // THEN
         failure = new FieldFailure("existing", "name", "name.existing", RoleConstants.NAME);
 
-        ValidationAssertions.assertThatFieldFails(executable, failure);
+        ValidationAssertions.assertThatFieldFails(action, failure);
     }
 
     @Test
@@ -115,7 +136,29 @@ class TestDefaultRoleServiceCreate {
 
         // THEN
         Assertions.assertThat(result)
+            .as("When creating a role without permissions, then the created role is returned (result)")
             .isEqualTo(Roles.withoutPermissions());
+    }
+
+    @Test
+    @DisplayName("When a permission does not exist, then an exception is thrown")
+    void testCreate_NotExistingPermission() {
+        final ThrowingCallable action;
+        final Role             data;
+
+        // GIVEN
+        data = Roles.withSinglePermission();
+
+        given(resourcePermissionRepository.exists(PermissionConstants.DATA, PermissionConstants.CREATE))
+            .willReturn(false);
+
+        // WHEN
+        action = () -> service.create(data);
+
+        // THEN
+        Assertions.assertThatThrownBy(action)
+            .as("When a permission does not exist, then an exception is thrown (action)")
+            .isInstanceOf(MissingResourcePermissionException.class);
     }
 
     @Test
@@ -154,27 +197,8 @@ class TestDefaultRoleServiceCreate {
 
         // THEN
         Assertions.assertThat(result)
+            .as("When creating a role with permissions, then the created role is returned (result)")
             .isEqualTo(Roles.withSinglePermission());
-    }
-
-    @Test
-    @DisplayName("When a permission does not exist, then an exception is thrown")
-    void testUpdate_NotExistingPermission() {
-        final ThrowingCallable execution;
-        final Role             data;
-
-        // GIVEN
-        data = Roles.withSinglePermission();
-
-        given(resourcePermissionRepository.exists(PermissionConstants.DATA, PermissionConstants.CREATE))
-            .willReturn(false);
-
-        // WHEN
-        execution = () -> service.create(data);
-
-        // THEN
-        Assertions.assertThatThrownBy(execution)
-            .isInstanceOf(MissingResourcePermissionException.class);
     }
 
 }

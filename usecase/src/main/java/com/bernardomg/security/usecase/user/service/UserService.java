@@ -24,11 +24,10 @@
 
 package com.bernardomg.security.usecase.user.service;
 
-import java.util.Optional;
-
 import com.bernardomg.pagination.domain.Page;
 import com.bernardomg.pagination.domain.Pagination;
 import com.bernardomg.pagination.domain.Sorting;
+import com.bernardomg.security.domain.user.exception.MissingUsernameException;
 import com.bernardomg.security.domain.user.filter.UserFilter;
 import com.bernardomg.security.domain.user.model.User;
 
@@ -73,13 +72,15 @@ public interface UserService {
     public Page<User> getAll(final UserFilter query, final Pagination pagination, final Sorting sorting);
 
     /**
-     * Returns the user for the received username, if it exists. Otherwise an empty {@code Optional} is returned.
+     * Returns the user for the received username.
      *
      * @param username
      *            username of the user to acquire
-     * @return an {@code Optional} with the user, if it exists, of an empty {@code Optional} otherwise
+     * @return the user
+     * @throws MissingUsernameException
+     *             if the user does not exist
      */
-    public Optional<User> getOne(final String username);
+    public User getOne(final String username);
 
     /**
      * Updates the received user with the received data.

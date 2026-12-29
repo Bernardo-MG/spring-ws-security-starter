@@ -2,6 +2,7 @@
 package com.bernardomg.security.usecase.test.user.service.unit;
 
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 
 import java.util.Optional;
@@ -11,6 +12,7 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -33,7 +35,7 @@ import com.bernardomg.validation.domain.model.FieldFailure;
 import com.bernardomg.validation.test.assertion.ValidationAssertions;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("DefaultUserOnboardingService - activate user")
+@DisplayName("DefaultUserOnboardingService - activateUser")
 class TestUserOnboardingServiceActivateUser {
 
     @Mock
@@ -57,23 +59,25 @@ class TestUserOnboardingServiceActivateUser {
     @Mock
     private TokenValidator               tokenValidator;
 
-    public TestUserOnboardingServiceActivateUser() {
-        super();
-    }
-
     @Test
-    @DisplayName("When activating a new user, then the token is consumed")
-    void testActivateUser_ConsumesToken() {
+    @DisplayName("When the token is used, then it is consumed before changing the user")
+    void testActivateUser_ConsumesTokenBeforeActivation() {
+        final InOrder order;
+
         // GIVEN
+        given(passwordEncrypt.encrypt(UserConstants.NEW_PASSWORD)).willReturn(UserConstants.ENCODED_PASSWORD);
         given(tokenStore.getUsername(Tokens.TOKEN)).willReturn(UserConstants.USERNAME);
         given(repository.findOne(UserConstants.USERNAME)).willReturn(Optional.of(Users.newlyCreated()));
-        given(tokenStore.getUsername(Tokens.TOKEN)).willReturn(UserConstants.USERNAME);
 
         // WHEN
         service.activateUser(Tokens.TOKEN, UserConstants.NEW_PASSWORD);
 
         // THEN
-        verify(tokenStore).consumeToken(Tokens.TOKEN);
+        order = inOrder(tokenStore, repository);
+        order.verify(tokenStore)
+            .consumeToken(Tokens.TOKEN);
+        order.verify(repository)
+            .activate(UserConstants.USERNAME, UserConstants.ENCODED_PASSWORD);
     }
 
     @Test
@@ -94,7 +98,7 @@ class TestUserOnboardingServiceActivateUser {
     @Test
     @DisplayName("When activating an already enabled user, then the operation fails")
     void testActivateUser_Enabled_Exception() {
-        final ThrowingCallable executable;
+        final ThrowingCallable action;
         final Exception        exception;
 
         // GIVEN
@@ -102,19 +106,20 @@ class TestUserOnboardingServiceActivateUser {
         given(repository.findOne(UserConstants.USERNAME)).willReturn(Optional.of(Users.enabled()));
 
         // WHEN
-        executable = () -> service.activateUser(Tokens.TOKEN, UserConstants.NEW_PASSWORD);
+        action = () -> service.activateUser(Tokens.TOKEN, UserConstants.NEW_PASSWORD);
 
         // THEN
-        exception = Assertions.catchThrowableOfType(EnabledUserException.class, executable);
+        exception = Assertions.catchThrowableOfType(EnabledUserException.class, action);
 
         Assertions.assertThat(exception.getMessage())
+            .as("When activating an already enabled user, then the operation fails (exception get message)")
             .isEqualTo("User " + UserConstants.USERNAME + " is enabled");
     }
 
     @Test
     @DisplayName("When activating an expired user, then the operation fails")
     void testActivateUser_Expired_Exception() {
-        final ThrowingCallable executable;
+        final ThrowingCallable action;
         final Exception        exception;
 
         // GIVEN
@@ -122,28 +127,29 @@ class TestUserOnboardingServiceActivateUser {
         given(repository.findOne(UserConstants.USERNAME)).willReturn(Optional.of(Users.expired()));
 
         // WHEN
-        executable = () -> service.activateUser(Tokens.TOKEN, UserConstants.NEW_PASSWORD);
+        action = () -> service.activateUser(Tokens.TOKEN, UserConstants.NEW_PASSWORD);
 
         // THEN
-        exception = Assertions.catchThrowableOfType(ExpiredUserException.class, executable);
+        exception = Assertions.catchThrowableOfType(ExpiredUserException.class, action);
 
         Assertions.assertThat(exception.getMessage())
+            .as("When activating an expired user, then the operation fails (exception get message)")
             .isEqualTo("User " + UserConstants.USERNAME + " is expired");
     }
 
     @Test
     @DisplayName("When activating a user with an invalid password, then an exception is thrown")
     void testActivateUser_InvalidPassword() {
-        final ThrowingCallable execution;
+        final ThrowingCallable action;
         final FieldFailure     failure;
 
         // WHEN
-        execution = () -> service.activateUser(Tokens.TOKEN, "abc");
+        action = () -> service.activateUser(Tokens.TOKEN, "abc");
 
         // THEN
         failure = new FieldFailure("tooWeak", "password", "password.tooWeak", "");
 
-        ValidationAssertions.assertThatFieldFails(execution, failure);
+        ValidationAssertions.assertThatFieldFails(action, failure);
     }
 
     @Test
@@ -164,7 +170,7 @@ class TestUserOnboardingServiceActivateUser {
     @Test
     @DisplayName("When activating a locked user, then the operation fails")
     void testActivateUser_Locked_Exception() {
-        final ThrowingCallable executable;
+        final ThrowingCallable action;
         final Exception        exception;
 
         // GIVEN
@@ -172,12 +178,13 @@ class TestUserOnboardingServiceActivateUser {
         given(repository.findOne(UserConstants.USERNAME)).willReturn(Optional.of(Users.locked()));
 
         // WHEN
-        executable = () -> service.activateUser(Tokens.TOKEN, UserConstants.NEW_PASSWORD);
+        action = () -> service.activateUser(Tokens.TOKEN, UserConstants.NEW_PASSWORD);
 
         // THEN
-        exception = Assertions.catchThrowableOfType(LockedUserException.class, executable);
+        exception = Assertions.catchThrowableOfType(LockedUserException.class, action);
 
         Assertions.assertThat(exception.getMessage())
+            .as("When activating a locked user, then the operation fails (exception get message)")
             .isEqualTo("User " + UserConstants.USERNAME + " is locked");
     }
 
@@ -199,7 +206,7 @@ class TestUserOnboardingServiceActivateUser {
     @Test
     @DisplayName("When activating a nonexistent user, then the operation fails")
     void testActivateUser_NotExistingUser_Exception() {
-        final ThrowingCallable executable;
+        final ThrowingCallable action;
         final Exception        exception;
 
         // GIVEN
@@ -207,12 +214,13 @@ class TestUserOnboardingServiceActivateUser {
         given(repository.findOne(UserConstants.USERNAME)).willReturn(Optional.empty());
 
         // WHEN
-        executable = () -> service.activateUser(Tokens.TOKEN, UserConstants.NEW_PASSWORD);
+        action = () -> service.activateUser(Tokens.TOKEN, UserConstants.NEW_PASSWORD);
 
         // THEN
-        exception = Assertions.catchThrowableOfType(MissingUsernameException.class, executable);
+        exception = Assertions.catchThrowableOfType(MissingUsernameException.class, action);
 
         Assertions.assertThat(exception.getMessage())
+            .as("When activating a nonexistent user, then the operation fails (exception get message)")
             .isEqualTo("Missing username username for user");
     }
 

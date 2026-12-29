@@ -3,10 +3,10 @@ package com.bernardomg.security.springframework.test.usecase.service.unit;
 
 import static org.mockito.BDDMockito.given;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.assertj.core.api.Assertions;
-import org.assertj.core.api.SoftAssertions;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,13 +18,13 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import com.bernardomg.security.domain.user.repository.UserRepository;
-import com.bernardomg.security.springframework.test.permission.config.factory.PermissionConstants;
+import com.bernardomg.security.springframework.test.auth.config.factory.GrantedAuthorities;
 import com.bernardomg.security.springframework.test.user.config.factory.UserConstants;
 import com.bernardomg.security.springframework.test.user.config.factory.Users;
 import com.bernardomg.security.springframework.usecase.service.UserDomainDetailsService;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("UserDomainDetailsService - load by username")
+@DisplayName("UserDomainDetailsService - loadUserByUsername")
 class TestUserDomainDetailsService {
 
     @InjectMocks
@@ -32,10 +32,6 @@ class TestUserDomainDetailsService {
 
     @Mock
     private UserRepository           userRepository;
-
-    public TestUserDomainDetailsService() {
-        super();
-    }
 
     @Test
     @DisplayName("When the user is disabled, then the user details are returned")
@@ -51,40 +47,13 @@ class TestUserDomainDetailsService {
         userDetails = service.loadUserByUsername(UserConstants.USERNAME);
 
         // THEN
-        SoftAssertions.assertSoftly(softly -> {
-            softly.assertThat(userDetails.getUsername())
-                .as("username")
-                .isEqualTo(UserConstants.USERNAME);
-            softly.assertThat(userDetails.getPassword())
-                .as("password")
-                .isEqualTo(UserConstants.PASSWORD);
-            softly.assertThat(userDetails.isAccountNonExpired())
-                .as("non expired")
-                .isTrue();
-            softly.assertThat(userDetails.isAccountNonLocked())
-                .as("non locked")
-                .isTrue();
-            softly.assertThat(userDetails.isCredentialsNonExpired())
-                .as("credentials non expired")
-                .isTrue();
-            softly.assertThat(userDetails.isEnabled())
-                .as("enabled")
-                .isFalse();
-
-            softly.assertThat(userDetails.getAuthorities())
-                .as("authorities size")
-                .hasSize(1);
-            softly.assertThat(userDetails.getAuthorities())
-                .extracting("resource")
-                .first()
-                .as("authority resource")
-                .isEqualTo(PermissionConstants.DATA);
-            softly.assertThat(userDetails.getAuthorities())
-                .extracting("action")
-                .first()
-                .as("authority action")
-                .isEqualTo(PermissionConstants.CREATE);
-        });
+        Assertions.assertThat(userDetails)
+            .as("The returned user details and account status include the granted authority")
+            .extracting(UserDetails::getUsername, UserDetails::getPassword, UserDetails::isAccountNonExpired,
+                UserDetails::isAccountNonLocked, UserDetails::isCredentialsNonExpired, UserDetails::isEnabled,
+                UserDetails::getAuthorities)
+            .containsExactly(UserConstants.USERNAME, UserConstants.PASSWORD, true, true, true, false,
+                List.of(GrantedAuthorities.resourceCreate()));
     }
 
     @Test
@@ -101,20 +70,11 @@ class TestUserDomainDetailsService {
         userDetails = service.loadUserByUsername(UserConstants.EMAIL);
 
         // THEN
-        SoftAssertions.assertSoftly(softly -> {
-            softly.assertThat(userDetails.getUsername())
-                .isEqualTo(UserConstants.USERNAME);
-            softly.assertThat(userDetails.getPassword())
-                .isEqualTo(UserConstants.PASSWORD);
-            softly.assertThat(userDetails.isEnabled())
-                .isTrue();
-            softly.assertThat(userDetails.isAccountNonExpired())
-                .isTrue();
-            softly.assertThat(userDetails.isAccountNonLocked())
-                .isTrue();
-            softly.assertThat(userDetails.isCredentialsNonExpired())
-                .isTrue();
-        });
+        Assertions.assertThat(userDetails)
+            .as("The returned user details and account status")
+            .extracting(UserDetails::getUsername, UserDetails::getPassword, UserDetails::isAccountNonExpired,
+                UserDetails::isAccountNonLocked, UserDetails::isCredentialsNonExpired, UserDetails::isEnabled)
+            .containsExactly(UserConstants.USERNAME, UserConstants.PASSWORD, true, true, true, true);
     }
 
     @Test
@@ -131,40 +91,13 @@ class TestUserDomainDetailsService {
         userDetails = service.loadUserByUsername(UserConstants.USERNAME);
 
         // THEN
-        SoftAssertions.assertSoftly(softly -> {
-            softly.assertThat(userDetails.getUsername())
-                .as("username")
-                .isEqualTo(UserConstants.USERNAME);
-            softly.assertThat(userDetails.getPassword())
-                .as("password")
-                .isEqualTo(UserConstants.PASSWORD);
-            softly.assertThat(userDetails.isAccountNonExpired())
-                .as("non expired")
-                .isTrue();
-            softly.assertThat(userDetails.isAccountNonLocked())
-                .as("non locked")
-                .isTrue();
-            softly.assertThat(userDetails.isCredentialsNonExpired())
-                .as("credentials non expired")
-                .isTrue();
-            softly.assertThat(userDetails.isEnabled())
-                .as("enabled")
-                .isTrue();
-
-            softly.assertThat(userDetails.getAuthorities())
-                .as("authorities size")
-                .hasSize(1);
-            softly.assertThat(userDetails.getAuthorities())
-                .extracting("resource")
-                .first()
-                .as("authority resource")
-                .isEqualTo(PermissionConstants.DATA);
-            softly.assertThat(userDetails.getAuthorities())
-                .extracting("action")
-                .first()
-                .as("authority action")
-                .isEqualTo(PermissionConstants.CREATE);
-        });
+        Assertions.assertThat(userDetails)
+            .as("The returned user details and account status include the granted authority")
+            .extracting(UserDetails::getUsername, UserDetails::getPassword, UserDetails::isAccountNonExpired,
+                UserDetails::isAccountNonLocked, UserDetails::isCredentialsNonExpired, UserDetails::isEnabled,
+                UserDetails::getAuthorities)
+            .containsExactly(UserConstants.USERNAME, UserConstants.PASSWORD, true, true, true, true,
+                List.of(GrantedAuthorities.resourceCreate()));
     }
 
     @Test
@@ -181,40 +114,13 @@ class TestUserDomainDetailsService {
         userDetails = service.loadUserByUsername(UserConstants.USERNAME);
 
         // THEN
-        SoftAssertions.assertSoftly(softly -> {
-            softly.assertThat(userDetails.getUsername())
-                .as("username")
-                .isEqualTo(UserConstants.USERNAME);
-            softly.assertThat(userDetails.getPassword())
-                .as("password")
-                .isEqualTo(UserConstants.PASSWORD);
-            softly.assertThat(userDetails.isAccountNonExpired())
-                .as("non expired")
-                .isFalse();
-            softly.assertThat(userDetails.isAccountNonLocked())
-                .as("non locked")
-                .isTrue();
-            softly.assertThat(userDetails.isCredentialsNonExpired())
-                .as("credentials non expired")
-                .isTrue();
-            softly.assertThat(userDetails.isEnabled())
-                .as("enabled")
-                .isTrue();
-
-            softly.assertThat(userDetails.getAuthorities())
-                .as("authorities size")
-                .hasSize(1);
-            softly.assertThat(userDetails.getAuthorities())
-                .extracting("resource")
-                .first()
-                .as("authority resource")
-                .isEqualTo(PermissionConstants.DATA);
-            softly.assertThat(userDetails.getAuthorities())
-                .extracting("action")
-                .first()
-                .as("authority action")
-                .isEqualTo(PermissionConstants.CREATE);
-        });
+        Assertions.assertThat(userDetails)
+            .as("The returned user details and account status include the granted authority")
+            .extracting(UserDetails::getUsername, UserDetails::getPassword, UserDetails::isAccountNonExpired,
+                UserDetails::isAccountNonLocked, UserDetails::isCredentialsNonExpired, UserDetails::isEnabled,
+                UserDetails::getAuthorities)
+            .containsExactly(UserConstants.USERNAME, UserConstants.PASSWORD, false, true, true, true,
+                List.of(GrantedAuthorities.resourceCreate()));
     }
 
     @Test
@@ -231,58 +137,32 @@ class TestUserDomainDetailsService {
         userDetails = service.loadUserByUsername(UserConstants.USERNAME);
 
         // THEN
-        SoftAssertions.assertSoftly(softly -> {
-            softly.assertThat(userDetails.getUsername())
-                .as("username")
-                .isEqualTo(UserConstants.USERNAME);
-            softly.assertThat(userDetails.getPassword())
-                .as("password")
-                .isEqualTo(UserConstants.PASSWORD);
-            softly.assertThat(userDetails.isAccountNonExpired())
-                .as("non expired")
-                .isTrue();
-            softly.assertThat(userDetails.isAccountNonLocked())
-                .as("non locked")
-                .isFalse();
-            softly.assertThat(userDetails.isCredentialsNonExpired())
-                .as("credentials non expired")
-                .isTrue();
-            softly.assertThat(userDetails.isEnabled())
-                .as("enabled")
-                .isTrue();
-
-            softly.assertThat(userDetails.getAuthorities())
-                .as("authorities size")
-                .hasSize(1);
-            softly.assertThat(userDetails.getAuthorities())
-                .extracting("resource")
-                .first()
-                .as("authority resource")
-                .isEqualTo(PermissionConstants.DATA);
-            softly.assertThat(userDetails.getAuthorities())
-                .extracting("action")
-                .first()
-                .as("authority action")
-                .isEqualTo(PermissionConstants.CREATE);
-        });
+        Assertions.assertThat(userDetails)
+            .as("The returned user details and account status include the granted authority")
+            .extracting(UserDetails::getUsername, UserDetails::getPassword, UserDetails::isAccountNonExpired,
+                UserDetails::isAccountNonLocked, UserDetails::isCredentialsNonExpired, UserDetails::isEnabled,
+                UserDetails::getAuthorities)
+            .containsExactly(UserConstants.USERNAME, UserConstants.PASSWORD, true, false, true, true,
+                List.of(GrantedAuthorities.resourceCreate()));
     }
 
     @Test
     @DisplayName("When the user has no authorities, then an exception is thrown")
     void testLoadByUsername_NoAuthorities() {
-        final ThrowingCallable executable;
+        final ThrowingCallable action;
         final Exception        exception;
 
         // GIVEN
         given(userRepository.findOne(UserConstants.USERNAME)).willReturn(Optional.of(Users.enabled()));
 
         // WHEN
-        executable = () -> service.loadUserByUsername(UserConstants.USERNAME);
+        action = () -> service.loadUserByUsername(UserConstants.USERNAME);
 
         // THEN
-        exception = Assertions.catchThrowableOfType(UsernameNotFoundException.class, executable);
+        exception = Assertions.catchThrowableOfType(UsernameNotFoundException.class, action);
 
         Assertions.assertThat(exception.getMessage())
+            .as("When the user has no authorities, then an exception is thrown (exception get message)")
             .isEqualTo("Invalid username or credentials");
     }
 
@@ -300,40 +180,13 @@ class TestUserDomainDetailsService {
         userDetails = service.loadUserByUsername(UserConstants.USERNAME);
 
         // THEN
-        SoftAssertions.assertSoftly(softly -> {
-            softly.assertThat(userDetails.getUsername())
-                .as("username")
-                .isEqualTo(UserConstants.USERNAME);
-            softly.assertThat(userDetails.getPassword())
-                .as("password")
-                .isEqualTo(UserConstants.PASSWORD);
-            softly.assertThat(userDetails.isAccountNonExpired())
-                .as("non expired")
-                .isTrue();
-            softly.assertThat(userDetails.isAccountNonLocked())
-                .as("non locked")
-                .isTrue();
-            softly.assertThat(userDetails.isCredentialsNonExpired())
-                .as("credentials non expired")
-                .isFalse();
-            softly.assertThat(userDetails.isEnabled())
-                .as("enabled")
-                .isTrue();
-
-            softly.assertThat(userDetails.getAuthorities())
-                .as("authorities size")
-                .hasSize(1);
-            softly.assertThat(userDetails.getAuthorities())
-                .extracting("resource")
-                .first()
-                .as("authority resource")
-                .isEqualTo(PermissionConstants.DATA);
-            softly.assertThat(userDetails.getAuthorities())
-                .extracting("action")
-                .first()
-                .as("authority action")
-                .isEqualTo(PermissionConstants.CREATE);
-        });
+        Assertions.assertThat(userDetails)
+            .as("The returned user details and account status include the granted authority")
+            .extracting(UserDetails::getUsername, UserDetails::getPassword, UserDetails::isAccountNonExpired,
+                UserDetails::isAccountNonLocked, UserDetails::isCredentialsNonExpired, UserDetails::isEnabled,
+                UserDetails::getAuthorities)
+            .containsExactly(UserConstants.USERNAME, UserConstants.PASSWORD, true, true, false, true,
+                List.of(GrantedAuthorities.resourceCreate()));
     }
 
     @Test
@@ -350,58 +203,32 @@ class TestUserDomainDetailsService {
         userDetails = service.loadUserByUsername(UserConstants.USERNAME.toUpperCase());
 
         // THEN
-        SoftAssertions.assertSoftly(softly -> {
-            softly.assertThat(userDetails.getUsername())
-                .as("username")
-                .isEqualTo(UserConstants.USERNAME);
-            softly.assertThat(userDetails.getPassword())
-                .as("password")
-                .isEqualTo(UserConstants.PASSWORD);
-            softly.assertThat(userDetails.isAccountNonExpired())
-                .as("non expired")
-                .isTrue();
-            softly.assertThat(userDetails.isAccountNonLocked())
-                .as("non locked")
-                .isTrue();
-            softly.assertThat(userDetails.isCredentialsNonExpired())
-                .as("credentials non expired")
-                .isTrue();
-            softly.assertThat(userDetails.isEnabled())
-                .as("enabled")
-                .isTrue();
-
-            softly.assertThat(userDetails.getAuthorities())
-                .as("authorities size")
-                .hasSize(1);
-            softly.assertThat(userDetails.getAuthorities())
-                .extracting("resource")
-                .first()
-                .as("authority resource")
-                .isEqualTo(PermissionConstants.DATA);
-            softly.assertThat(userDetails.getAuthorities())
-                .extracting("action")
-                .first()
-                .as("authority action")
-                .isEqualTo(PermissionConstants.CREATE);
-        });
+        Assertions.assertThat(userDetails)
+            .as("The returned user details and account status include the granted authority")
+            .extracting(UserDetails::getUsername, UserDetails::getPassword, UserDetails::isAccountNonExpired,
+                UserDetails::isAccountNonLocked, UserDetails::isCredentialsNonExpired, UserDetails::isEnabled,
+                UserDetails::getAuthorities)
+            .containsExactly(UserConstants.USERNAME, UserConstants.PASSWORD, true, true, true, true,
+                List.of(GrantedAuthorities.resourceCreate()));
     }
 
     @Test
     @DisplayName("When the user does not exist, then an exception is thrown")
     void testLoadByUsername_UserNotExisting() {
-        final ThrowingCallable executable;
+        final ThrowingCallable action;
         final Exception        exception;
 
         // GIVEN
         given(userRepository.findOne(UserConstants.USERNAME)).willReturn(Optional.empty());
 
         // WHEN
-        executable = () -> service.loadUserByUsername(UserConstants.USERNAME);
+        action = () -> service.loadUserByUsername(UserConstants.USERNAME);
 
         // THEN
-        exception = Assertions.catchThrowableOfType(UsernameNotFoundException.class, executable);
+        exception = Assertions.catchThrowableOfType(UsernameNotFoundException.class, action);
 
         Assertions.assertThat(exception.getMessage())
+            .as("When the user does not exist, then an exception is thrown (exception get message)")
             .isEqualTo("Invalid username or credentials");
     }
 

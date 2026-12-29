@@ -26,8 +26,10 @@ package com.bernardomg.security.adapter.inbound.jpa.repository.permission;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -74,15 +76,26 @@ public final class JpaResourceRepository implements ResourceRepository {
 
     @Override
     public final Collection<Resource> saveAll(final Collection<Resource> resources) {
-        final List<ResourceEntity> entities;
-        final List<Resource>       created;
+        final Collection<String>          names;
+        final Map<String, ResourceEntity> existing;
+        final List<ResourceEntity>        entities;
+        final List<Resource>              created;
 
         log.debug("Saving resources {}", resources);
 
-        entities = resources.stream()
-            .map(ResourceEntityMapper::toEntity)
+        names = resources.stream()
+            .map(Resource::name)
+            .distinct()
             .toList();
-        entities.forEach(this::loadId);
+        existing = resourceSpringRepository.findByNameIn(names)
+            .stream()
+            .collect(Collectors.toMap(ResourceEntity::getName, entity -> entity));
+
+        entities = resources.stream()
+            .distinct()
+            .map(value -> Optional.ofNullable(existing.get(value.name()))
+                .orElseGet(() -> ResourceEntityMapper.toEntity(value)))
+            .toList();
 
         created = resourceSpringRepository.saveAll(entities)
             .stream()
@@ -92,16 +105,6 @@ public final class JpaResourceRepository implements ResourceRepository {
         log.debug("Saved resources {}", created);
 
         return created;
-    }
-
-    private final void loadId(final ResourceEntity entity) {
-        final Optional<ResourceEntity> existing;
-
-        existing = resourceSpringRepository.findByName(entity.getName());
-        if (existing.isPresent()) {
-            entity.setId(existing.get()
-                .getId());
-        }
     }
 
 }

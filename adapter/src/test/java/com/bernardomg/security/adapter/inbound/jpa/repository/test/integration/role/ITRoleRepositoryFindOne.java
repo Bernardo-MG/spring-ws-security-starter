@@ -1,6 +1,7 @@
 
 package com.bernardomg.security.adapter.inbound.jpa.repository.test.integration.role;
 
+import java.util.Locale;
 import java.util.Optional;
 
 import org.assertj.core.api.Assertions;
@@ -18,14 +19,25 @@ import com.bernardomg.security.domain.role.model.Role;
 import com.bernardomg.security.domain.role.repository.RoleRepository;
 
 @IntegrationTest
-@DisplayName("RoleRepository - find one")
+@DisplayName("JpaRoleRepository - findOne")
 class ITRoleRepositoryFindOne {
 
     @Autowired
     private RoleRepository repository;
 
-    public ITRoleRepositoryFindOne() {
-        super();
+    @Test
+    @DisplayName("When the role exists with different casing, then nothing is returned")
+    @RoleWithoutPermissions
+    void testFindOne_DifferentCase() {
+        final Optional<Role> role;
+
+        // WHEN
+        role = repository.findOne(RoleConstants.NAME.toUpperCase(Locale.ROOT));
+
+        // THEN
+        Assertions.assertThat(role)
+            .as("The role lookup requires the exact name")
+            .isEmpty();
     }
 
     @Test
@@ -39,10 +51,11 @@ class ITRoleRepositoryFindOne {
 
         // THEN
         Assertions.assertThat(role)
-            .hasValueSatisfying(actual -> Assertions.assertThat(actual)
-                .usingRecursiveComparison()
-                .ignoringFields("audit")
-                .isEqualTo(Roles.withoutPermissions()));
+            .as("the returned role matches")
+            .get()
+            .usingRecursiveComparison()
+            .ignoringFields("audit")
+            .isEqualTo(Roles.withoutPermissions());
     }
 
     @Test
@@ -53,8 +66,9 @@ class ITRoleRepositoryFindOne {
         // WHEN
         role = repository.findOne(RoleConstants.NAME);
 
-        // WHILE
+        // THEN
         Assertions.assertThat(role)
+            .as("When there is no data, then nothing is returned (role)")
             .isEmpty();
     }
 
@@ -67,8 +81,9 @@ class ITRoleRepositoryFindOne {
         // WHEN
         role = repository.findOne("abc");
 
-        // WHILE
+        // THEN
         Assertions.assertThat(role)
+            .as("When the role doesn't exist, then nothing is returned (role)")
             .isEmpty();
     }
 
@@ -83,10 +98,11 @@ class ITRoleRepositoryFindOne {
 
         // THEN
         Assertions.assertThat(role)
-            .hasValueSatisfying(actual -> Assertions.assertThat(actual)
-                .usingRecursiveComparison()
-                .ignoringFields("audit")
-                .isEqualTo(Roles.withPermissions()));
+            .as("the returned role includes its permissions")
+            .get()
+            .usingRecursiveComparison()
+            .ignoringFields("audit")
+            .isEqualTo(Roles.withPermissions());
     }
 
     @Test
@@ -100,10 +116,11 @@ class ITRoleRepositoryFindOne {
 
         // THEN
         Assertions.assertThat(role)
-            .hasValueSatisfying(actual -> Assertions.assertThat(actual)
-                .usingRecursiveComparison()
-                .ignoringFields("audit")
-                .isEqualTo(Roles.withSinglePermission()));
+            .as("the returned role includes its permission")
+            .get()
+            .usingRecursiveComparison()
+            .ignoringFields("audit")
+            .isEqualTo(Roles.withSinglePermission());
     }
 
 }

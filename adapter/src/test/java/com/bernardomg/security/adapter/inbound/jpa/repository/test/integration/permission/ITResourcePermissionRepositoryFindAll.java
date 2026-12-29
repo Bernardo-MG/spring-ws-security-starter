@@ -13,15 +13,11 @@ import com.bernardomg.security.domain.permission.model.ResourcePermission;
 import com.bernardomg.security.domain.permission.repository.ResourcePermissionRepository;
 
 @IntegrationTest
-@DisplayName("ResourcePermissionRepository - find all")
+@DisplayName("JpaResourcePermissionRepository - findAll")
 class ITResourcePermissionRepositoryFindAll {
 
     @Autowired
     private ResourcePermissionRepository repository;
-
-    public ITResourcePermissionRepositoryFindAll() {
-        super();
-    }
 
     @Test
     @DisplayName("When all resource permissions are requested, then all permissions are returned")

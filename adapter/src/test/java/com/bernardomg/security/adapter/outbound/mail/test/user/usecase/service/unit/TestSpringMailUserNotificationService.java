@@ -22,7 +22,7 @@ import com.bernardomg.security.domain.user.model.NotificationRecipient;
 import com.bernardomg.security.usecase.user.service.UserNotificationService;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("SpringMailUserNotificationService - send invitation")
+@DisplayName("SpringMailUserNotificationService - sendUserInvitation")
 class TestSpringMailUserNotificationService {
 
     @Mock
@@ -36,12 +36,8 @@ class TestSpringMailUserNotificationService {
 
     private UserNotificationService userNotificationService;
 
-    public TestSpringMailUserNotificationService() {
-        super();
-    }
-
     @BeforeEach
-    private final void initializeSender() {
+    final void initializeSender() {
         userNotificationService = new SpringMailUserNotificationService(templateEng, javaMailSender,
             "sender@somewhere.com", "http://somewhere.com", "App", messageSource);
     }

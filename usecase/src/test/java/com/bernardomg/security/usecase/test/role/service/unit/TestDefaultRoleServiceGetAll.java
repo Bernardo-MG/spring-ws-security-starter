@@ -26,7 +26,7 @@ import com.bernardomg.security.usecase.test.role.config.factory.RoleFilters;
 import com.bernardomg.security.usecase.test.role.config.factory.Roles;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("DefaultRoleService - get all")
+@DisplayName("DefaultRoleService - getAll")
 class TestDefaultRoleServiceGetAll {
 
     @Mock
@@ -61,9 +61,11 @@ class TestDefaultRoleServiceGetAll {
 
         // THEN
         Assertions.assertThat(roles)
+            .as("When roles exist, then they are returned (roles)")
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
-            .containsExactly(Roles.withPermissions());
+            .singleElement()
+            .isEqualTo(Roles.withPermissions());
     }
 
     @Test
@@ -89,6 +91,7 @@ class TestDefaultRoleServiceGetAll {
 
         // THEN
         Assertions.assertThat(roles)
+            .as("When no roles exist, then nothing is returned (roles)")
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
             .isEmpty();

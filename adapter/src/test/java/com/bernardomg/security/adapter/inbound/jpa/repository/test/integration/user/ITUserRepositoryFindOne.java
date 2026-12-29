@@ -22,15 +22,11 @@ import com.bernardomg.security.domain.user.model.User;
 import com.bernardomg.security.domain.user.repository.UserRepository;
 
 @IntegrationTest
-@DisplayName("UserRepository - find one")
+@DisplayName("JpaUserRepository - findOne")
 class ITUserRepositoryFindOne {
 
     @Autowired
     private UserRepository repository;
-
-    public ITUserRepositoryFindOne() {
-        super();
-    }
 
     @Test
     @DisplayName("When reading a disabled user, then the correct data is returned")
@@ -43,10 +39,11 @@ class ITUserRepositoryFindOne {
 
         // THEN
         Assertions.assertThat(result)
-            .hasValueSatisfying(actual -> Assertions.assertThat(actual)
-                .usingRecursiveComparison()
-                .ignoringFields("audit", "roles.audit")
-                .isEqualTo(Users.disabled()));
+            .as("the disabled user's data matches")
+            .get()
+            .usingRecursiveComparison()
+            .ignoringFields("audit", "roles.audit")
+            .isEqualTo(Users.disabled());
     }
 
     @Test
@@ -60,10 +57,11 @@ class ITUserRepositoryFindOne {
 
         // THEN
         Assertions.assertThat(result)
-            .hasValueSatisfying(actual -> Assertions.assertThat(actual)
-                .usingRecursiveComparison()
-                .ignoringFields("audit", "roles.audit")
-                .isEqualTo(Users.enabled()));
+            .as("the enabled user's data matches")
+            .get()
+            .usingRecursiveComparison()
+            .ignoringFields("audit", "roles.audit")
+            .isEqualTo(Users.enabled());
     }
 
     @Test
@@ -77,10 +75,11 @@ class ITUserRepositoryFindOne {
 
         // THEN
         Assertions.assertThat(result)
-            .hasValueSatisfying(actual -> Assertions.assertThat(actual)
-                .usingRecursiveComparison()
-                .ignoringFields("audit", "roles.audit")
-                .isEqualTo(Users.expired()));
+            .as("the expired user's data matches")
+            .get()
+            .usingRecursiveComparison()
+            .ignoringFields("audit", "roles.audit")
+            .isEqualTo(Users.expired());
     }
 
     @Test
@@ -94,10 +93,11 @@ class ITUserRepositoryFindOne {
 
         // THEN
         Assertions.assertThat(result)
-            .hasValueSatisfying(actual -> Assertions.assertThat(actual)
-                .usingRecursiveComparison()
-                .ignoringFields("audit", "roles.audit")
-                .isEqualTo(Users.passwordExpired()));
+            .as("the user's expired-password data matches")
+            .get()
+            .usingRecursiveComparison()
+            .ignoringFields("audit", "roles.audit")
+            .isEqualTo(Users.passwordExpired());
     }
 
     @Test
@@ -111,10 +111,11 @@ class ITUserRepositoryFindOne {
 
         // THEN
         Assertions.assertThat(result)
-            .hasValueSatisfying(actual -> Assertions.assertThat(actual)
-                .usingRecursiveComparison()
-                .ignoringFields("audit", "roles.audit")
-                .isEqualTo(Users.locked()));
+            .as("the locked user's data matches")
+            .get()
+            .usingRecursiveComparison()
+            .ignoringFields("audit", "roles.audit")
+            .isEqualTo(Users.locked());
     }
 
     @Test
@@ -127,6 +128,7 @@ class ITUserRepositoryFindOne {
 
         // THEN
         Assertions.assertThat(result)
+            .as("When the user does not exist, then nothing is returned (result)")
             .isEmpty();
     }
 
@@ -141,10 +143,11 @@ class ITUserRepositoryFindOne {
 
         // THEN
         Assertions.assertThat(result)
-            .hasValueSatisfying(actual -> Assertions.assertThat(actual)
-                .usingRecursiveComparison()
-                .ignoringFields("audit", "roles.audit")
-                .isEqualTo(Users.withoutPermissions()));
+            .as("the user's permission-free data matches")
+            .get()
+            .usingRecursiveComparison()
+            .ignoringFields("audit", "roles.audit")
+            .isEqualTo(Users.withoutPermissions());
     }
 
     @Test
@@ -158,10 +161,11 @@ class ITUserRepositoryFindOne {
 
         // THEN
         Assertions.assertThat(result)
-            .hasValueSatisfying(actual -> Assertions.assertThat(actual)
-                .usingRecursiveComparison()
-                .ignoringFields("audit")
-                .isEqualTo(Users.withoutRoles()));
+            .as("the user's role-free data matches")
+            .get()
+            .usingRecursiveComparison()
+            .ignoringFields("audit")
+            .isEqualTo(Users.withoutRoles());
     }
 
 }

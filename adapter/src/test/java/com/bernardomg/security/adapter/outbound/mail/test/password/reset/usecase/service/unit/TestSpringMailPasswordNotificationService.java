@@ -22,7 +22,7 @@ import com.bernardomg.security.domain.user.model.NotificationRecipient;
 import com.bernardomg.security.usecase.password.reset.service.PasswordNotificationService;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("SpringMailPasswordNotificationService - send email")
+@DisplayName("SpringMailPasswordNotificationService - sendPasswordRecoveryMessage")
 class TestSpringMailPasswordNotificationService {
 
     @Mock
@@ -37,7 +37,7 @@ class TestSpringMailPasswordNotificationService {
     private SpringTemplateEngine        templateEng;
 
     @BeforeEach
-    private final void initializeSender() {
+    final void initializeSender() {
         passwordNotificationService = new SpringMailPasswordNotificationService(templateEng, javaMailSender,
             "sender@somewhere.com", "http://somewhere.com", "App", messageSource);
     }

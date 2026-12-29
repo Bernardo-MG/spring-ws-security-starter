@@ -25,8 +25,8 @@ import com.bernardomg.security.springframework.test.auth.config.factory.Security
 import com.bernardomg.security.springframework.test.user.config.factory.UserConstants;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("SpringSecurityAccountInSessionProvider - get current account")
-class SpringSecurityAccountInSessionProviderGetCurrentAccount {
+@DisplayName("SpringSecurityAccountInSessionProvider - getCurrentAccount")
+class TestSpringSecurityAccountInSessionProviderGetCurrentAccount {
 
     @Mock
     private AccountRepository                      accountRepository;
@@ -47,7 +47,7 @@ class SpringSecurityAccountInSessionProviderGetCurrentAccount {
 
     @Test
     @DisplayName("When the user is authenticated, then the account is returned")
-    void testgetCurrentAccount_Authenticated() {
+    void testGetCurrentAccount_Authenticated() {
         final Optional<Account> account;
 
         // GIVEN
@@ -63,12 +63,13 @@ class SpringSecurityAccountInSessionProviderGetCurrentAccount {
 
         // THEN
         Assertions.assertThat(account)
+            .as("When the user is authenticated, then the account is returned (account)")
             .contains(Accounts.valid());
     }
 
     @Test
     @DisplayName("When the principal is invalid, then no account is returned")
-    void testgetCurrentAccount_InvalidPrincipal() {
+    void testGetCurrentAccount_InvalidPrincipal() {
         final Optional<Account> account;
 
         // GIVEN
@@ -82,12 +83,13 @@ class SpringSecurityAccountInSessionProviderGetCurrentAccount {
 
         // THEN
         Assertions.assertThat(account)
+            .as("When the principal is invalid, then no account is returned (account)")
             .isEmpty();
     }
 
     @Test
     @DisplayName("When authentication is missing, then no account is returned")
-    void testgetCurrentAccount_NoAuthentication() {
+    void testGetCurrentAccount_NoAuthentication() {
         final Optional<Account> account;
 
         // GIVEN
@@ -99,12 +101,13 @@ class SpringSecurityAccountInSessionProviderGetCurrentAccount {
 
         // THEN
         Assertions.assertThat(account)
+            .as("When authentication is missing, then no account is returned (account)")
             .isEmpty();
     }
 
     @Test
     @DisplayName("When the user is not authenticated, then no account is returned")
-    void testgetCurrentAccount_NotAuthenticated() {
+    void testGetCurrentAccount_NotAuthenticated() {
         final Optional<Account> account;
 
         // GIVEN
@@ -118,6 +121,7 @@ class SpringSecurityAccountInSessionProviderGetCurrentAccount {
 
         // THEN
         Assertions.assertThat(account)
+            .as("When the user is not authenticated, then no account is returned (account)")
             .isEmpty();
     }
 

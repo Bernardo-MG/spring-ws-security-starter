@@ -21,15 +21,11 @@ import com.bernardomg.security.domain.role.model.Role;
 import com.bernardomg.security.domain.role.repository.RoleRepository;
 
 @IntegrationTest
-@DisplayName("RoleRepository - find all")
+@DisplayName("JpaRoleRepository - findAll")
 class ITRoleRepositoryFindAll {
 
     @Autowired
     private RoleRepository repository;
-
-    public ITRoleRepositoryFindAll() {
-        super();
-    }
 
     @Test
     @DisplayName("When roles exist, then they are returned")
@@ -51,10 +47,13 @@ class ITRoleRepositoryFindAll {
 
         // THEN
         Assertions.assertThat(roles)
+            .as("When roles exist, then they are returned (roles)")
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("audit")
-            .containsExactly(Roles.withoutPermissions());
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("audit")
+            .isEqualTo(Roles.withoutPermissions());
     }
 
     @Test
@@ -76,6 +75,7 @@ class ITRoleRepositoryFindAll {
 
         // THEN
         Assertions.assertThat(roles)
+            .as("When no roles exist, then nothing is returned (roles)")
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
             .isEmpty();
@@ -101,10 +101,13 @@ class ITRoleRepositoryFindAll {
 
         // THEN
         Assertions.assertThat(roles)
+            .as("When roles have permissions, then they are returned (roles)")
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("audit")
-            .containsExactly(Roles.withPermissions());
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("audit")
+            .isEqualTo(Roles.withPermissions());
     }
 
     @Test
@@ -127,10 +130,13 @@ class ITRoleRepositoryFindAll {
 
         // THEN
         Assertions.assertThat(roles)
+            .as("When roles have a single permission, then they are returned (roles)")
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("audit")
-            .containsExactly(Roles.withSinglePermission());
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("audit")
+            .isEqualTo(Roles.withSinglePermission());
     }
 
 }

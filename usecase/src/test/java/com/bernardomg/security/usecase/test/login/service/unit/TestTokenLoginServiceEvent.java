@@ -3,7 +3,7 @@ package com.bernardomg.security.usecase.test.login.service.unit;
 
 import static org.mockito.BDDMockito.given;
 
-import org.assertj.core.api.SoftAssertions;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,7 +26,7 @@ import com.bernardomg.security.usecase.test.user.config.factory.LoginUsers;
 import com.bernardomg.security.usecase.test.user.config.factory.UserConstants;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("TokenLoginService - login event handling")
+@DisplayName("TokenLoginService - login")
 class TestTokenLoginServiceEvent {
 
     @Captor
@@ -43,10 +43,6 @@ class TestTokenLoginServiceEvent {
 
     @Mock
     private LoginUserAuthenticator     userAuthenticator;
-
-    public TestTokenLoginServiceEvent() {
-        super();
-    }
 
     @Test
     @DisplayName("When login succeeds with a username, then a logged-in event is generated")
@@ -66,14 +62,10 @@ class TestTokenLoginServiceEvent {
             .emit(eventCaptor.capture());
 
         event = eventCaptor.getValue();
-        SoftAssertions.assertSoftly(softly -> {
-            softly.assertThat(event.isLoggedIn())
-                .as("logged in")
-                .isTrue();
-            softly.assertThat(event.getUsername())
-                .as("username")
-                .isEqualTo(UserConstants.USERNAME);
-        });
+        Assertions.assertThat(event)
+            .as("The login event contains the result and username")
+            .extracting(LogInEvent::isLoggedIn, LogInEvent::getUsername)
+            .containsExactly(true, UserConstants.USERNAME);
     }
 
     @Test
@@ -92,14 +84,10 @@ class TestTokenLoginServiceEvent {
             .emit(eventCaptor.capture());
 
         event = eventCaptor.getValue();
-        SoftAssertions.assertSoftly(softly -> {
-            softly.assertThat(event.isLoggedIn())
-                .as("logged in")
-                .isFalse();
-            softly.assertThat(event.getUsername())
-                .as("username")
-                .isEqualTo(UserConstants.USERNAME);
-        });
+        Assertions.assertThat(event)
+            .as("The login event contains the result and username")
+            .extracting(LogInEvent::isLoggedIn, LogInEvent::getUsername)
+            .containsExactly(false, UserConstants.USERNAME);
     }
 
     @Test
@@ -120,14 +108,10 @@ class TestTokenLoginServiceEvent {
             .emit(eventCaptor.capture());
 
         event = eventCaptor.getValue();
-        SoftAssertions.assertSoftly(softly -> {
-            softly.assertThat(event.isLoggedIn())
-                .as("logged in")
-                .isTrue();
-            softly.assertThat(event.getUsername())
-                .as("username")
-                .isEqualTo(UserConstants.USERNAME);
-        });
+        Assertions.assertThat(event)
+            .as("The login event contains the result and username")
+            .extracting(LogInEvent::isLoggedIn, LogInEvent::getUsername)
+            .containsExactly(true, UserConstants.USERNAME);
     }
 
 }
