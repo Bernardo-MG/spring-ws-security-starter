@@ -177,11 +177,12 @@ public final class DefaultRoleService implements RoleService {
 
         log.trace("Updating role {} using data {}", role.name(), role);
 
-        // Verify the role exists
-        if (!roleRepository.exists(role.name())) {
-            log.error("Missing role {}", role.name());
-            throw new MissingRoleException(role.name());
-        }
+        // Verify the role exists with the exact name used for saving
+        roleRepository.findOne(role.name())
+            .orElseThrow(() -> {
+                log.error("Missing role {}", role.name());
+                return new MissingRoleException(role.name());
+            });
 
         validatePermissions(role.permissions());
 

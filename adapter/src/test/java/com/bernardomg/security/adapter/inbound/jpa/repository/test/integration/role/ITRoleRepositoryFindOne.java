@@ -1,6 +1,7 @@
 
 package com.bernardomg.security.adapter.inbound.jpa.repository.test.integration.role;
 
+import java.util.Locale;
 import java.util.Optional;
 
 import org.assertj.core.api.Assertions;
@@ -23,6 +24,21 @@ class ITRoleRepositoryFindOne {
 
     @Autowired
     private RoleRepository repository;
+
+    @Test
+    @DisplayName("When the role exists with different casing, then nothing is returned")
+    @RoleWithoutPermissions
+    void testFindOne_DifferentCase() {
+        final Optional<Role> role;
+
+        // WHEN
+        role = repository.findOne(RoleConstants.NAME.toUpperCase(Locale.ROOT));
+
+        // THEN
+        Assertions.assertThat(role)
+            .as("The role lookup requires the exact name")
+            .isEmpty();
+    }
 
     @Test
     @DisplayName("When the role exists, then it is returned")

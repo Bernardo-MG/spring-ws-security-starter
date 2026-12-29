@@ -4,6 +4,10 @@ package com.bernardomg.security.usecase.test.role.service.unit;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+
 import org.assertj.core.api.Assertions;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
@@ -40,6 +44,26 @@ class TestDefaultRoleServiceUpdate {
     private DefaultRoleService           service;
 
     @Test
+    @DisplayName("When the role name has different casing from an existing role, then an exception is thrown")
+    void testUpdate_DifferentCase() {
+        final Role             data;
+        final ThrowingCallable action;
+
+        // GIVEN
+        data = new Role(RoleConstants.NAME.toUpperCase(Locale.ROOT), List.of());
+
+        given(roleRepository.findOne(data.name())).willReturn(Optional.empty());
+
+        // WHEN
+        action = () -> service.update(data);
+
+        // THEN
+        Assertions.assertThatThrownBy(action)
+            .as("A role with a different case is not created by an update")
+            .isInstanceOf(MissingRoleException.class);
+    }
+
+    @Test
     @DisplayName("When permissions are duplicated, then an exception is thrown")
     void testUpdate_DuplicatedPermission() {
         final ThrowingCallable action;
@@ -49,7 +73,7 @@ class TestDefaultRoleServiceUpdate {
         // GIVEN
         data = Roles.duplicatedPermission();
 
-        given(roleRepository.exists(RoleConstants.NAME)).willReturn(true);
+        given(roleRepository.findOne(RoleConstants.NAME)).willReturn(Optional.of(Roles.withoutPermissions()));
         given(resourcePermissionRepository.exists(PermissionConstants.DATA, PermissionConstants.CREATE))
             .willReturn(true);
 
@@ -72,7 +96,7 @@ class TestDefaultRoleServiceUpdate {
         // GIVEN
         role = Roles.withPermissions();
 
-        given(roleRepository.exists(RoleConstants.NAME)).willReturn(true);
+        given(roleRepository.findOne(RoleConstants.NAME)).willReturn(Optional.of(Roles.withoutPermissions()));
         given(resourcePermissionRepository.exists(PermissionConstants.DATA, PermissionConstants.CREATE))
             .willReturn(true);
         given(resourcePermissionRepository.exists(PermissionConstants.DATA, PermissionConstants.DELETE))
@@ -96,7 +120,7 @@ class TestDefaultRoleServiceUpdate {
         // GIVEN
         data = Roles.withPermissions();
 
-        given(roleRepository.exists(RoleConstants.NAME)).willReturn(true);
+        given(roleRepository.findOne(RoleConstants.NAME)).willReturn(Optional.of(Roles.withoutPermissions()));
         given(resourcePermissionRepository.exists(PermissionConstants.DATA, PermissionConstants.CREATE))
             .willReturn(true);
         given(resourcePermissionRepository.exists(PermissionConstants.DATA, PermissionConstants.DELETE))
@@ -121,7 +145,7 @@ class TestDefaultRoleServiceUpdate {
         // GIVEN
         data = Roles.withPermissions();
 
-        given(roleRepository.exists(RoleConstants.NAME)).willReturn(true);
+        given(roleRepository.findOne(RoleConstants.NAME)).willReturn(Optional.of(Roles.withoutPermissions()));
         given(roleRepository.save(ArgumentMatchers.any())).willReturn(Roles.withPermissions());
         given(resourcePermissionRepository.exists(PermissionConstants.DATA, PermissionConstants.CREATE))
             .willReturn(true);
@@ -148,7 +172,7 @@ class TestDefaultRoleServiceUpdate {
         // GIVEN
         data = Roles.withoutPermissions();
 
-        given(roleRepository.exists(RoleConstants.NAME)).willReturn(true);
+        given(roleRepository.findOne(RoleConstants.NAME)).willReturn(Optional.of(Roles.withoutPermissions()));
 
         // WHEN
         service.update(data);
@@ -166,7 +190,7 @@ class TestDefaultRoleServiceUpdate {
         // GIVEN
         data = Roles.withoutPermissions();
 
-        given(roleRepository.exists(RoleConstants.NAME)).willReturn(true);
+        given(roleRepository.findOne(RoleConstants.NAME)).willReturn(Optional.of(Roles.withoutPermissions()));
         given(roleRepository.save(ArgumentMatchers.any())).willReturn(Roles.withoutPermissions());
 
         // WHEN
@@ -187,7 +211,7 @@ class TestDefaultRoleServiceUpdate {
         // GIVEN
         data = Roles.withSinglePermission();
 
-        given(roleRepository.exists(RoleConstants.NAME)).willReturn(true);
+        given(roleRepository.findOne(RoleConstants.NAME)).willReturn(Optional.of(Roles.withoutPermissions()));
         given(resourcePermissionRepository.exists(PermissionConstants.DATA, PermissionConstants.CREATE))
             .willReturn(false);
 
@@ -209,7 +233,7 @@ class TestDefaultRoleServiceUpdate {
         // GIVEN
         data = Roles.withoutPermissions();
 
-        given(roleRepository.exists(RoleConstants.NAME)).willReturn(false);
+        given(roleRepository.findOne(RoleConstants.NAME)).willReturn(Optional.empty());
 
         // WHEN
         action = () -> service.update(data);
