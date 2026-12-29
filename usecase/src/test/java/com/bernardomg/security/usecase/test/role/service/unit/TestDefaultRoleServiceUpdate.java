@@ -63,6 +63,32 @@ class TestDefaultRoleServiceUpdate {
     }
 
     @Test
+    @DisplayName("When a role has existing and missing permissions, then the first missing permission is reported")
+    void testUpdate_MixedPermissions_FirstMissing() {
+        final Role                               role;
+        final ThrowingCallable                   action;
+        final MissingResourcePermissionException exception;
+
+        // GIVEN
+        role = Roles.withPermissions();
+
+        given(roleRepository.exists(RoleConstants.NAME)).willReturn(true);
+        given(resourcePermissionRepository.exists(PermissionConstants.DATA, PermissionConstants.CREATE))
+            .willReturn(true);
+        given(resourcePermissionRepository.exists(PermissionConstants.DATA, PermissionConstants.DELETE))
+            .willReturn(false);
+
+        // WHEN
+        action = () -> service.update(role);
+        exception = Assertions.catchThrowableOfType(MissingResourcePermissionException.class, action);
+
+        // THEN
+        Assertions.assertThat(exception.getName())
+            .as("The first missing resource permission is identified")
+            .isEqualTo(PermissionConstants.DATA + ":" + PermissionConstants.DELETE);
+    }
+
+    @Test
     @DisplayName("When updating a role with multiple permissions, then it is sent to the repository")
     void testUpdate_MultiplePermissions_PersistedData() {
         final Role data;

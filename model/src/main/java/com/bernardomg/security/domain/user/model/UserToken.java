@@ -127,18 +127,18 @@ public record UserToken(String username, String name, String scope, String token
         }
         if (consumed) {
             // Consumed
-            log.warn("Consumed token: {}", token);
+            log.warn("Consumed token");
             throw new ConsumedTokenException(token);
         }
         if (revoked) {
             // Revoked
-            log.warn("Revoked token: {}", token);
+            log.warn("Revoked token");
             throw new RevokedTokenException(token);
         }
         if (Instant.now()
             .isAfter(expirationDate)) {
             // Expired
-            log.warn("Expired token: {}", token);
+            log.warn("Expired token");
             throw new ExpiredTokenException(token);
         }
     }

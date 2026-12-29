@@ -28,6 +28,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
@@ -75,15 +76,26 @@ public final class JpaActionRepository implements ActionRepository {
 
     @Override
     public final Collection<Action> saveAll(final Collection<Action> actions) {
-        final List<ActionEntity> entities;
-        final List<Action>       created;
+        final Collection<String>        names;
+        final Map<String, ActionEntity> existing;
+        final List<ActionEntity>        entities;
+        final List<Action>              created;
 
         log.debug("Saving actions {}", actions);
 
-        entities = actions.stream()
-            .map(ActionEntityMapper::toEntity)
+        names = actions.stream()
+            .map(Action::name)
+            .distinct()
             .toList();
-        loadIds(entities);
+        existing = actionSpringRepository.findByNameIn(names)
+            .stream()
+            .collect(Collectors.toMap(ActionEntity::getName, entity -> entity));
+
+        entities = actions.stream()
+            .distinct()
+            .map(value -> Optional.ofNullable(existing.get(value.name()))
+                .orElseGet(() -> ActionEntityMapper.toEntity(value)))
+            .toList();
 
         created = actionSpringRepository.saveAll(entities)
             .stream()
@@ -93,28 +105,6 @@ public final class JpaActionRepository implements ActionRepository {
         log.debug("Saved actions {}", created);
 
         return created;
-    }
-
-    private final void loadIds(final List<ActionEntity> entities) {
-        final Collection<String>       names;
-        final Collection<ActionEntity> existing;
-        final Map<String, Long>        idMap;
-
-        names = entities.stream()
-            .map(ActionEntity::getName)
-            .collect(Collectors.toSet());
-        existing = actionSpringRepository.findByNameIn(names);
-
-        idMap = existing.stream()
-            .collect(Collectors.toMap(ActionEntity::getName, ActionEntity::getId));
-
-        // Assign IDs to entities that already exist
-        entities.forEach(e -> {
-            final Long id = idMap.get(e.getName());
-            if (id != null) {
-                e.setId(id);
-            }
-        });
     }
 
 }

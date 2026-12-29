@@ -153,8 +153,7 @@ public final class SpringMailPasswordNotificationService implements PasswordNoti
     private final void sendEmail(final String recipient, final String subject, final String content) {
         final MimeMessagePreparator messagePreparator;
 
-        log.debug("Sending password recovery message to {}, with subject {} and content:\n{}", recipient, subject,
-            content);
+        log.debug("Sending password recovery message to {}, with subject {}", recipient, subject);
 
         messagePreparator = mimeMessage -> prepareMessage(mimeMessage, recipient, subject, content);
 

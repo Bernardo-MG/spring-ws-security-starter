@@ -69,10 +69,10 @@ public class UserTokenEntity implements Serializable {
     @Column(name = "revoked", nullable = false)
     private boolean           revoked;
 
-    @Column(name = "scope", nullable = false, unique = true, length = 20)
+    @Column(name = "scope", nullable = false, length = 20)
     private String            scope;
 
-    @Column(name = "token", nullable = false, unique = true, length = 300)
+    @Column(name = "token", nullable = false, unique = true, length = 50)
     private String            token;
 
     @Column(name = "user_id", nullable = false)
@@ -161,9 +161,9 @@ public class UserTokenEntity implements Serializable {
 
     @Override
     public String toString() {
-        return "UserTokenEntity [id=" + id + ", userId=" + userId + ", token=" + token + ", consumed=" + consumed
-                + ", creationDate=" + creationDate + ", expirationDate=" + expirationDate + ", revoked=" + revoked
-                + ", scope=" + scope + "]";
+        return "UserTokenEntity [id=" + id + ", userId=" + userId + ", consumed=" + consumed + ", creationDate="
+                + creationDate + ", expirationDate=" + expirationDate + ", revoked=" + revoked + ", scope=" + scope
+                + "]";
     }
 
 }

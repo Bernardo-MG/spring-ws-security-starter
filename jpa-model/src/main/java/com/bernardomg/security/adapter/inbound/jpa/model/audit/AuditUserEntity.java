@@ -54,7 +54,7 @@ public class AuditUserEntity implements Serializable {
     /**
      * User email.
      */
-    @Column(name = "email", nullable = false, length = 60)
+    @Column(name = "email", nullable = false, unique = true, length = 60)
     private String            email;
 
     /**
@@ -68,7 +68,7 @@ public class AuditUserEntity implements Serializable {
     /**
      * User name.
      */
-    @Column(name = "name", nullable = false, length = 60)
+    @Column(name = "name", nullable = false, length = 50)
     private String            name;
 
     /**

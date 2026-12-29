@@ -60,4 +60,6 @@ public interface ResourceSpringRepository extends JpaRepository<ResourceEntity, 
      */
     public Optional<ResourceEntity> findByName(final String name);
 
+    public Collection<ResourceEntity> findByNameIn(final Collection<String> names);
+
 }

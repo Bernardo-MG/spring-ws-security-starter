@@ -4,6 +4,7 @@ package com.bernardomg.security.adapter.inbound.jpa.repository.test.integration.
 import java.util.List;
 
 import org.assertj.core.api.Assertions;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,11 +17,12 @@ import com.bernardomg.security.adapter.test.config.user.annotation.EnabledUserWi
 import com.bernardomg.security.adapter.test.config.user.annotation.OnlyUser;
 import com.bernardomg.security.adapter.test.config.user.factory.UserEntities;
 import com.bernardomg.security.adapter.test.config.user.factory.Users;
+import com.bernardomg.security.domain.role.exception.MissingRoleException;
 import com.bernardomg.security.domain.user.model.User;
 import com.bernardomg.security.domain.user.repository.UserRepository;
 
 @IntegrationTest
-@DisplayName("UserRepository - save")
+@DisplayName("JpaUserRepository - save")
 class ITUserRepositorySave {
 
     @Autowired
@@ -46,10 +48,11 @@ class ITUserRepositorySave {
         // THEN
         entities = userSpringRepository.findAll();
         Assertions.assertThat(entities)
-            .as("users")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id", "password", "roles.permissions.id",
-                "audit", "roles.audit")
-            .containsExactly(UserEntities.additionalRole());
+            .as("When adding a role to a user, then the user is updated")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id", "password", "roles.permissions.id", "audit", "roles.audit")
+            .isEqualTo(UserEntities.additionalRole());
     }
 
     @Test
@@ -68,60 +71,103 @@ class ITUserRepositorySave {
 
         // THEN
         Assertions.assertThat(created)
-            .as("user")
+            .as("When adding a role to a user, then the updated user is returned")
             .usingRecursiveComparison()
             .ignoringFields("audit", "roles.audit")
             .isEqualTo(Users.additionalRole());
     }
 
     @Test
-    @DisplayName("When adding a new role to a user, then the user is updated")
-    @OnlyUser
-    void testSave_AddRoleRole_PersistedData() {
-        final User             user;
-        final List<UserEntity> entities;
+    @DisplayName("When a user contains a duplicate role, then the role is persisted once")
+    @EnabledUserWithRole
+    void testSave_DuplicateRole_Persisted() {
+        final User user;
 
         // GIVEN
-        user = Users.addRole();
+        user = Users.duplicatedRole();
 
         // WHEN
         repository.save(user);
 
         // THEN
-        entities = userSpringRepository.findAll();
-        Assertions.assertThat(entities)
-            .as("users")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id", "password")
-            .containsExactly(UserEntities.withoutRoles());
+        Assertions.assertThat(userSpringRepository.findAll())
+            .as("The user retains only one copy of the role")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id", "password", "roles.permissions.id", "audit", "roles.audit")
+            .isEqualTo(UserEntities.enabled());
     }
 
     @Test
-    @DisplayName("When adding a new role to a user, then the updated user is returned")
-    @OnlyUser
-    void testSave_AddRoleRole_Returned() {
+    @DisplayName("When a user contains a duplicate role, then the role is returned once")
+    @EnabledUserWithRole
+    void testSave_DuplicateRole_Returned() {
         final User user;
-        final User created;
+        final User saved;
+
+        // GIVEN
+        user = Users.duplicatedRole();
+
+        // WHEN
+        saved = repository.save(user);
+
+        // THEN
+        Assertions.assertThat(saved)
+            .as("The user contains only one copy of the role")
+            .usingRecursiveComparison()
+            .ignoringFields("audit", "roles.audit")
+            .isEqualTo(Users.enabled());
+    }
+
+    @Test
+    @DisplayName("When saving a user with a missing role, then an exception is thrown")
+    @EnabledUserWithRole
+    void testSave_MissingRole() {
+        final User             user;
+        final ThrowingCallable action;
 
         // GIVEN
         user = Users.addRole();
 
         // WHEN
-        created = repository.save(user);
+        action = () -> repository.save(user);
 
         // THEN
-        Assertions.assertThat(created)
-            .as("user")
-            .isEqualTo(Users.withoutRoles());
+        Assertions.assertThatThrownBy(action)
+            .as("The missing role is reported")
+            .isInstanceOf(MissingRoleException.class);
+    }
+
+    @Test
+    @DisplayName("When saving a user with a missing role, then the user is unchanged")
+    @EnabledUserWithRole
+    void testSave_MissingRole_Unchanged() {
+        final User user;
+
+        // GIVEN
+        user = Users.addRole();
+
+        // WHEN
+        Assertions.catchThrowable(() -> repository.save(user));
+
+        // THEN
+        Assertions.assertThat(userSpringRepository.findAll())
+            .as("The existing user and role are unchanged")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id", "password", "audit", "roles.audit", "roles.permissions.id")
+            .isEqualTo(UserEntities.enabled());
     }
 
     @Test
     @DisplayName("When changing the user's name, then the user is persisted")
+    @OnlyUser
     void testSave_NameChange_PersistedData() {
         final User             user;
         final List<UserEntity> entities;
 
         // GIVEN
-        user = Users.nameChange();
+        user = Users.nameChangeWithoutRoles();
 
         // WHEN
         repository.save(user);
@@ -129,9 +175,11 @@ class ITUserRepositorySave {
         // THEN
         entities = userSpringRepository.findAll();
         Assertions.assertThat(entities)
-            .as("users")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id", "password", "audit")
-            .containsExactly(UserEntities.nameChange());
+            .as("When changing the user's name, then the user is persisted")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id", "password", "audit", "roles.audit")
+            .isEqualTo(UserEntities.nameChange());
     }
 
     @Test
@@ -141,7 +189,7 @@ class ITUserRepositorySave {
         final List<UserEntity> entities;
 
         // GIVEN
-        user = Users.enabled();
+        user = Users.withoutRoles();
 
         // WHEN
         repository.save(user);
@@ -149,9 +197,11 @@ class ITUserRepositorySave {
         // THEN
         entities = userSpringRepository.findAll();
         Assertions.assertThat(entities)
-            .as("users")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id", "password", "audit")
-            .containsExactly(UserEntities.withoutRoles());
+            .as("When saving a new user, then the user is persisted")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id", "password", "audit", "roles.audit")
+            .isEqualTo(UserEntities.withoutRoles());
     }
 
     @Test
@@ -170,9 +220,11 @@ class ITUserRepositorySave {
         // THEN
         entities = userSpringRepository.findAll();
         Assertions.assertThat(entities)
-            .as("users")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id", "password")
-            .containsExactly(UserEntities.withoutRoles());
+            .as("When removing a user's roles, then the user is updated")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id", "password", "audit", "roles.audit")
+            .isEqualTo(UserEntities.withoutRoles());
     }
 
     @Test
@@ -190,7 +242,9 @@ class ITUserRepositorySave {
 
         // THEN
         Assertions.assertThat(created)
-            .as("user")
+            .as("When removing a user's roles, then the updated user is returned")
+            .usingRecursiveComparison()
+            .ignoringFields("audit", "roles.audit")
             .isEqualTo(Users.withoutRoles());
     }
 
@@ -201,14 +255,14 @@ class ITUserRepositorySave {
         final User created;
 
         // GIVEN
-        user = Users.enabled();
+        user = Users.withoutRoles();
 
         // WHEN
         created = repository.save(user);
 
         // THEN
         Assertions.assertThat(created)
-            .as("user")
+            .as("When saving a new user, then the created user is returned")
             .usingRecursiveComparison()
             .ignoringFields("audit")
             .isEqualTo(Users.withoutRoles());
@@ -230,9 +284,11 @@ class ITUserRepositorySave {
         // THEN
         entities = userSpringRepository.findAll();
         Assertions.assertThat(entities)
-            .as("users")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id", "password")
-            .containsExactly(UserEntities.withoutRoles());
+            .as("When saving a user without roles, then the user is updated")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id", "password", "audit", "roles.audit")
+            .isEqualTo(UserEntities.withoutRoles());
     }
 
     @Test
@@ -250,7 +306,9 @@ class ITUserRepositorySave {
 
         // THEN
         Assertions.assertThat(created)
-            .as("user")
+            .as("When saving a user without roles, then the user is returned")
+            .usingRecursiveComparison()
+            .ignoringFields("audit", "roles.audit")
             .isEqualTo(Users.withoutRoles());
     }
 
@@ -270,10 +328,11 @@ class ITUserRepositorySave {
         // THEN
         entities = userSpringRepository.findAll();
         Assertions.assertThat(entities)
-            .as("users")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id", "password", "roles.permissions.id",
-                "audit", "roles.audit")
-            .containsExactly(UserEntities.enabled());
+            .as("When saving a user with roles, then the user is updated")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id", "password", "roles.permissions.id", "audit", "roles.audit")
+            .isEqualTo(UserEntities.enabled());
     }
 
     @Test
@@ -291,7 +350,7 @@ class ITUserRepositorySave {
 
         // THEN
         Assertions.assertThat(created)
-            .as("user")
+            .as("When saving a user with roles, then the user is returned")
             .usingRecursiveComparison()
             .ignoringFields("audit", "roles.audit")
             .isEqualTo(Users.enabled());

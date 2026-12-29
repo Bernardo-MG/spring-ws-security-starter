@@ -1,50 +1,49 @@
 
 package com.bernardomg.security.usecase.test.token.unit;
 
-import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.never;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import org.assertj.core.api.Assertions;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.bernardomg.security.domain.user.exception.MissingUsernameException;
-import com.bernardomg.security.domain.user.model.User;
 import com.bernardomg.security.domain.user.model.UserToken;
 import com.bernardomg.security.domain.user.repository.UserRepository;
 import com.bernardomg.security.domain.user.repository.UserTokenRepository;
 import com.bernardomg.security.usecase.test.user.config.factory.UserTokenConstants;
 import com.bernardomg.security.usecase.test.user.config.factory.UserTokens;
+import com.bernardomg.security.usecase.test.user.config.factory.Users;
 import com.bernardomg.security.usecase.token.ScopedUserTokenStore;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("ScopedUserTokenStore - revoke existing tokens")
+@DisplayName("ScopedUserTokenStore - revokeExistingTokens")
 class TestScopedUserTokenStoreRevokeExistingTokens {
 
-    @Mock
-    private UserToken            firstToken;
+    @Captor
+    private ArgumentCaptor<Collection<UserToken>> saved;
+
+    private ScopedUserTokenStore                  store;
 
     @Mock
-    private UserToken            secondToken;
-
-    private ScopedUserTokenStore store;
+    private UserRepository                        userRepository;
 
     @Mock
-    private User                 user;
-
-    @Mock
-    private UserRepository       userRepository;
-
-    @Mock
-    private UserTokenRepository  userTokenRepository;
+    private UserTokenRepository                   userTokenRepository;
 
     @BeforeEach
     void setUp() {
@@ -53,37 +52,48 @@ class TestScopedUserTokenStoreRevokeExistingTokens {
     }
 
     @Test
-    @DisplayName("When the user exists, then all active tokens are revoked")
+    @DisplayName("When a token is not revoked, then it is saved as revoked")
     void testRevokeExistingTokens() {
-        final UserToken        firstToRevoke;
-        final UserToken        secondToRevoke;
-        final UserToken        firstRevoked;
-        final UserToken        secondRevoked;
-        final List<UserToken>  tokensToRevoke;
-        final List<UserToken>  tokensRevoked;
-        final ThrowingCallable action;
-
         // GIVEN
-        firstToRevoke = UserTokens.valid();
-        secondToRevoke = UserTokens.valid();
-        tokensToRevoke = List.of(firstToRevoke, secondToRevoke);
-
-        firstRevoked = UserTokens.revoked();
-        secondRevoked = UserTokens.revoked();
-        tokensRevoked = List.of(firstRevoked, secondRevoked);
-
-        given(userRepository.findOne(UserTokenConstants.USERNAME)).willReturn(Optional.of(user));
-        given(user.username()).willReturn(UserTokenConstants.USERNAME);
+        given(userRepository.findOne(UserTokenConstants.USERNAME)).willReturn(Optional.of(Users.enabled()));
         given(userTokenRepository.findAllNotRevoked(UserTokenConstants.USERNAME, UserTokenConstants.SCOPE))
-            .willReturn(tokensToRevoke);
-        given(userTokenRepository.saveAll(tokensRevoked)).willReturn(tokensRevoked);
+            .willReturn(List.of(UserTokens.valid()));
 
         // WHEN
-        action = () -> store.revokeExistingTokens(UserTokenConstants.USERNAME);
+        store.revokeExistingTokens(UserTokenConstants.USERNAME);
 
         // THEN
-        assertThatCode(action).as("When the user exists, then all active tokens are revoked (action)")
-            .doesNotThrowAnyException();
+        then(userTokenRepository).should()
+            .saveAll(saved.capture());
+
+        Assertions.assertThat(saved.getValue())
+            .as("The token is revoked without changing its other fields")
+            .singleElement()
+            .usingRecursiveComparison()
+            .isEqualTo(UserTokens.revoked());
+    }
+
+    @Test
+    @DisplayName("When a consumed token is revoked, then it remains consumed")
+    void testRevokeExistingTokens_Consumed() {
+        // GIVEN
+        given(userRepository.findOne(UserTokenConstants.USERNAME)).willReturn(Optional.of(Users.enabled()));
+        given(userTokenRepository.findAllNotRevoked(UserTokenConstants.USERNAME, UserTokenConstants.SCOPE))
+            .willReturn(List.of(UserTokens.consumed()));
+
+        // WHEN
+        store.revokeExistingTokens(UserTokenConstants.USERNAME);
+
+        // THEN
+        then(userTokenRepository).should()
+            .saveAll(saved.capture());
+
+        Assertions.assertThat(saved.getValue())
+            .as("Revocation retains the consumed flag")
+            .singleElement()
+            .usingRecursiveComparison()
+            .isEqualTo(UserTokens.consumed()
+                .revoke());
     }
 
     @Test
@@ -98,27 +108,25 @@ class TestScopedUserTokenStoreRevokeExistingTokens {
         action = () -> store.revokeExistingTokens(UserTokenConstants.USERNAME);
 
         // THEN
-        assertThatThrownBy(action).as("When the user does not exist, then an exception is thrown (action)")
+        Assertions.assertThatThrownBy(action)
+            .as("The missing token owner is reported")
             .isInstanceOf(MissingUsernameException.class);
     }
 
     @Test
-    @DisplayName("When no active tokens exist, then an empty collection is saved")
+    @DisplayName("When no active tokens exist, then no token is saved")
     void testRevokeExistingTokens_NoTokens() {
-        final ThrowingCallable action;
-
         // GIVEN
-        given(userRepository.findOne(UserTokenConstants.USERNAME)).willReturn(Optional.of(user));
-        given(user.username()).willReturn(UserTokenConstants.USERNAME);
+        given(userRepository.findOne(UserTokenConstants.USERNAME)).willReturn(Optional.of(Users.enabled()));
         given(userTokenRepository.findAllNotRevoked(UserTokenConstants.USERNAME, UserTokenConstants.SCOPE))
             .willReturn(List.of());
 
         // WHEN
-        action = () -> store.revokeExistingTokens(UserTokenConstants.USERNAME);
+        store.revokeExistingTokens(UserTokenConstants.USERNAME);
 
         // THEN
-        assertThatCode(action).as("When no active tokens exist, then an empty collection is saved (action)")
-            .doesNotThrowAnyException();
+        then(userTokenRepository).should(never())
+            .saveAll(anyCollection());
     }
 
 }

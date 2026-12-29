@@ -57,7 +57,7 @@ import com.bernardomg.security.domain.user.repository.UserTokenRepository;
 @Configuration
 @EnableJpaRepositories(basePackages = { "com.bernardomg.security.adapter.inbound.jpa" })
 @EntityScan(basePackages = { "com.bernardomg.security.adapter.inbound.jpa" })
-@EnableJpaAuditing
+@EnableJpaAuditing(modifyOnCreate = false)
 public class TestConfiguration {
 
     @Bean("accountRepository")
@@ -79,8 +79,11 @@ public class TestConfiguration {
 
     @Bean("resourcePermissionRepository")
     public ResourcePermissionRepository getResourcePermissionRepository(
-            final ResourcePermissionSpringRepository resourcePermissionSpringRepository) {
-        return new JpaResourcePermissionRepository(resourcePermissionSpringRepository);
+            final ResourcePermissionSpringRepository resourcePermissionSpringRepository,
+            final ActionSpringRepository actionSpringRepository,
+            final ResourceSpringRepository resourceSpringRepository) {
+        return new JpaResourcePermissionRepository(resourcePermissionSpringRepository, actionSpringRepository,
+            resourceSpringRepository);
     }
 
     @Bean("resourceRepository")

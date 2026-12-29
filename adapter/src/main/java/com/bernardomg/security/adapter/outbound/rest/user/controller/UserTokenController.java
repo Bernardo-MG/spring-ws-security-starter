@@ -25,7 +25,6 @@
 package com.bernardomg.security.adapter.outbound.rest.user.controller;
 
 import java.util.List;
-import java.util.Optional;
 
 import org.springframework.web.bind.annotation.RestController;
 
@@ -40,6 +39,7 @@ import com.bernardomg.security.adapter.outbound.rest.user.dto.UserTokenResponseD
 import com.bernardomg.security.adapter.outbound.rest.user.model.UserTokenDtoMapper;
 import com.bernardomg.security.domain.permission.constant.Actions;
 import com.bernardomg.security.domain.user.model.UserToken;
+import com.bernardomg.security.domain.user.model.UserTokenChange;
 import com.bernardomg.security.usecase.user.service.UserTokenService;
 
 import jakarta.validation.Valid;
@@ -87,7 +87,7 @@ public class UserTokenController implements UserTokensApi {
     @Override
     @RequireResourceAuthorization(resource = "USER_TOKEN", action = Actions.READ)
     public UserTokenResponseDto getOneUserToken(final String token) {
-        final Optional<UserToken> userToken;
+        final UserToken userToken;
 
         userToken = service.getOne(token);
 
@@ -97,8 +97,8 @@ public class UserTokenController implements UserTokensApi {
     @Override
     @RequireResourceAuthorization(resource = "USER_TOKEN", action = Actions.UPDATE)
     public UserTokenResponseDto patchUserToken(final String token, @Valid final UserTokenChangeDto userTokenChangeDto) {
-        final UserToken toUpdate;
-        final UserToken updated;
+        final UserTokenChange toUpdate;
+        final UserToken       updated;
 
         toUpdate = UserTokenDtoMapper.toDomain(userTokenChangeDto, token);
         updated = service.patch(toUpdate);

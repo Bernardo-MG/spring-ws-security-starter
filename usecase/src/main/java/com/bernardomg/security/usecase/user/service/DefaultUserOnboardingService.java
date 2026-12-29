@@ -151,8 +151,8 @@ public final class DefaultUserOnboardingService implements UserOnboardingService
         user.checkStatus();
 
         encodedPassword = passwordEncrypter.encrypt(password.trim());
-        saved = userRepository.activate(username, encodedPassword);
         tokenStore.consumeToken(token);
+        saved = userRepository.activate(username, encodedPassword);
 
         log.trace("Activated new user {}", username);
 
@@ -169,13 +169,15 @@ public final class DefaultUserOnboardingService implements UserOnboardingService
 
         log.trace("Inviting new user {} with email {} and name {}", user.username(), user.email(), user.name());
 
-        // Verify the roles exists
-        for (final Role role : user.roles()) {
-            if (!roleRepository.exists(role.name())) {
-                log.error("Missing role {}", role.name());
-                throw new MissingRoleException(role.name());
-            }
-        }
+        user.roles()
+            .stream()
+            .map(Role::name)
+            .filter(name -> !roleRepository.exists(name))
+            .findFirst()
+            .ifPresent(name -> {
+                log.error("Missing role {}", name);
+                throw new MissingRoleException(name);
+            });
 
         toCreate = User.newUser(user.username()
             .trim()

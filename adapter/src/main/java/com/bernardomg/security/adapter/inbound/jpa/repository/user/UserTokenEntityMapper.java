@@ -24,6 +24,7 @@
 
 package com.bernardomg.security.adapter.inbound.jpa.repository.user;
 
+import com.bernardomg.security.adapter.inbound.jpa.model.user.UserEntity;
 import com.bernardomg.security.adapter.inbound.jpa.model.user.UserTokenEntity;
 import com.bernardomg.security.domain.user.model.UserToken;
 
@@ -37,18 +38,32 @@ public final class UserTokenEntityMapper {
             data.getCreationDate(), data.getExpirationDate(), data.isConsumed(), data.isRevoked());
     }
 
+    public static final UserToken toDomain(final UserTokenEntity entity, final UserEntity user) {
+        return new UserToken(user.getUsername(), user.getName(), entity.getScope(), entity.getToken(),
+            entity.getCreationDate(), entity.getExpirationDate(), entity.isConsumed(), entity.isRevoked());
+    }
+
+    public static final UserToken toDomain(final UserTokenEntity entity, final UserToken token) {
+        return new UserToken(token.username(), token.name(), entity.getScope(), entity.getToken(),
+            entity.getCreationDate(), entity.getExpirationDate(), entity.isConsumed(), entity.isRevoked());
+    }
+
     public static final UserTokenEntity toEntity(final UserToken dataToken) {
         final UserTokenEntity entity;
 
         entity = new UserTokenEntity();
+        toEntity(entity, dataToken);
+
+        return entity;
+    }
+
+    public static final void toEntity(final UserTokenEntity entity, final UserToken dataToken) {
         entity.setToken(dataToken.token());
         entity.setScope(dataToken.scope());
         entity.setCreationDate(dataToken.creationDate());
         entity.setExpirationDate(dataToken.expirationDate());
         entity.setConsumed(dataToken.consumed());
         entity.setRevoked(dataToken.revoked());
-
-        return entity;
     }
 
     private UserTokenEntityMapper() {

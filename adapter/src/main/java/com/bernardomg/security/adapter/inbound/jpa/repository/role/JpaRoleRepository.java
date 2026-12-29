@@ -24,8 +24,9 @@
 
 package com.bernardomg.security.adapter.inbound.jpa.repository.role;
 
-import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -41,7 +42,9 @@ import com.bernardomg.pagination.domain.Sorting;
 import com.bernardomg.pagination.springframework.SpringPagination;
 import com.bernardomg.security.adapter.inbound.jpa.model.permission.ResourcePermissionEntity;
 import com.bernardomg.security.adapter.inbound.jpa.model.role.RoleEntity;
+import com.bernardomg.security.adapter.inbound.jpa.repository.permission.ResourcePermissionEntityMapper;
 import com.bernardomg.security.adapter.inbound.jpa.repository.permission.ResourcePermissionSpringRepository;
+import com.bernardomg.security.domain.permission.exception.MissingResourcePermissionException;
 import com.bernardomg.security.domain.permission.model.ResourcePermission;
 import com.bernardomg.security.domain.role.filter.RoleFilter;
 import com.bernardomg.security.domain.role.model.Role;
@@ -145,21 +148,16 @@ public final class JpaRoleRepository implements RoleRepository {
 
     @Override
     public final boolean isLinkedToUser(final String name) {
-        final Optional<RoleEntity> roleEntity;
-        final boolean              exists;
+        final boolean exists;
 
         log.trace("Checking if role {} is linked to user", name);
 
         // TODO: rename, it is not clear what this method is for
         // TODO: the roles shouldn't know about users
 
-        roleEntity = roleSpringRepository.findByName(name);
-        if (roleEntity.isPresent()) {
-            exists = userRoleSpringRepository.existsByRoleId(roleEntity.get()
-                .getId());
-        } else {
-            exists = false;
-        }
+        exists = roleSpringRepository.findByName(name)
+            .map(role -> userRoleSpringRepository.existsByRoleId(role.getId()))
+            .orElse(false);
 
         log.trace("Checked if role {} is linked to user: {}", name, exists);
 
@@ -175,13 +173,9 @@ public final class JpaRoleRepository implements RoleRepository {
 
         log.trace("Saving role {}", role);
 
-        entity = toEntity(role);
-
         existing = roleSpringRepository.findByName(role.name());
-        if (existing.isPresent()) {
-            entity.setId(existing.get()
-                .getId());
-        }
+        entity = existing.orElseGet(RoleEntity::new);
+        updateEntity(entity, role);
 
         saved = roleSpringRepository.save(entity);
 
@@ -192,29 +186,48 @@ public final class JpaRoleRepository implements RoleRepository {
         return created;
     }
 
-    private final ResourcePermissionEntity toEntity(final ResourcePermission permission) {
-        // TODO: move to mapper
+    private final Collection<ResourcePermissionEntity>
+            loadPermissions(final Collection<ResourcePermission> permissions) {
+        final Collection<String>                                resources;
+        final Collection<String>                                actions;
+        final Map<ResourcePermission, ResourcePermissionEntity> existing;
 
-        return resourcePermissionSpringRepository.findByResourceAndAction(permission.resource(), permission.action())
-            .orElse(null);
+        resources = permissions.stream()
+            .map(ResourcePermission::resource)
+            .distinct()
+            .toList();
+        actions = permissions.stream()
+            .map(ResourcePermission::action)
+            .distinct()
+            .toList();
+
+        existing = resourcePermissionSpringRepository.findByResourceInAndActionIn(resources, actions)
+            .stream()
+            .collect(Collectors.toMap(ResourcePermissionEntityMapper::toDomain, entity -> entity));
+
+        return permissions.stream()
+            .distinct()
+            .map(permission -> Optional.ofNullable(existing.get(permission))
+                .orElseThrow(() -> {
+                    final String permissionName = permission.resource() + ":" + permission.action();
+
+                    log.error("Missing permission {}", permissionName);
+                    return new MissingResourcePermissionException(permissionName);
+                }))
+            .toList();
     }
 
-    private final RoleEntity toEntity(final Role role) {
+    private final void updateEntity(final RoleEntity entity, final Role role) {
         final Collection<ResourcePermissionEntity> permissions;
-        final RoleEntity                           entity;
 
-        // TODO: move to mapper
+        if (role.permissions()
+            .isEmpty()) {
+            permissions = List.of();
+        } else {
+            permissions = loadPermissions(role.permissions());
+        }
 
-        permissions = role.permissions()
-            .stream()
-            .map(this::toEntity)
-            .filter(Objects::nonNull)
-            .collect(Collectors.toCollection(ArrayList::new));
-        entity = new RoleEntity();
-        entity.setName(role.name());
-        entity.setPermissions(permissions);
-
-        return entity;
+        RoleEntityMapper.toEntity(entity, role, permissions);
     }
 
 }

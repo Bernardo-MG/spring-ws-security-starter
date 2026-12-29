@@ -2,6 +2,7 @@
 package com.bernardomg.security.usecase.test.user.service.unit;
 
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 
 import java.util.Optional;
@@ -11,6 +12,7 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -33,7 +35,7 @@ import com.bernardomg.validation.domain.model.FieldFailure;
 import com.bernardomg.validation.test.assertion.ValidationAssertions;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("DefaultUserOnboardingService - activate user")
+@DisplayName("DefaultUserOnboardingService - activateUser")
 class TestUserOnboardingServiceActivateUser {
 
     @Mock
@@ -58,18 +60,24 @@ class TestUserOnboardingServiceActivateUser {
     private TokenValidator               tokenValidator;
 
     @Test
-    @DisplayName("When activating a new user, then the token is consumed")
-    void testActivateUser_ConsumesToken() {
+    @DisplayName("When the token is used, then it is consumed before changing the user")
+    void testActivateUser_ConsumesTokenBeforeActivation() {
+        final InOrder order;
+
         // GIVEN
+        given(passwordEncrypt.encrypt(UserConstants.NEW_PASSWORD)).willReturn(UserConstants.ENCODED_PASSWORD);
         given(tokenStore.getUsername(Tokens.TOKEN)).willReturn(UserConstants.USERNAME);
         given(repository.findOne(UserConstants.USERNAME)).willReturn(Optional.of(Users.newlyCreated()));
-        given(tokenStore.getUsername(Tokens.TOKEN)).willReturn(UserConstants.USERNAME);
 
         // WHEN
         service.activateUser(Tokens.TOKEN, UserConstants.NEW_PASSWORD);
 
         // THEN
-        verify(tokenStore).consumeToken(Tokens.TOKEN);
+        order = inOrder(tokenStore, repository);
+        order.verify(tokenStore)
+            .consumeToken(Tokens.TOKEN);
+        order.verify(repository)
+            .activate(UserConstants.USERNAME, UserConstants.ENCODED_PASSWORD);
     }
 
     @Test

@@ -24,8 +24,8 @@
 
 package com.bernardomg.security.usecase.user.service;
 
+import java.util.Collection;
 import java.util.Objects;
-import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -112,13 +112,7 @@ public final class DefaultUserService implements UserService {
 
         log.trace("Creating user {} with email {} and name {}", user.username(), user.email(), user.name());
 
-        // Verify the roles exists
-        for (final Role role : user.roles()) {
-            if (!roleRepository.exists(role.name())) {
-                log.error("Missing role {}", role.name());
-                throw new MissingRoleException(role.name());
-            }
-        }
+        validateRoles(user.roles());
 
         toCreate = User.newUser(user.username()
             .trim()
@@ -174,16 +168,16 @@ public final class DefaultUserService implements UserService {
     }
 
     @Override
-    public final Optional<User> getOne(final String username) {
-        final Optional<User> user;
+    public final User getOne(final String username) {
+        final User user;
 
         log.trace("Reading user {}", username);
 
-        user = userRepository.findOne(username);
-        if (user.isEmpty()) {
-            log.error("Missing user {}", username);
-            throw new MissingUsernameException(username);
-        }
+        user = userRepository.findOne(username)
+            .orElseThrow(() -> {
+                log.error("Missing user {}", username);
+                return new MissingUsernameException(username);
+            });
 
         log.trace("Read user {}", username);
 
@@ -205,13 +199,7 @@ public final class DefaultUserService implements UserService {
                 throw new MissingUsernameException(user.username());
             });
 
-        // Verify the roles exists
-        for (final Role role : user.roles()) {
-            if (!roleRepository.exists(role.name())) {
-                log.error("Missing role {}", role.name());
-                throw new MissingRoleException(role.name());
-            }
-        }
+        validateRoles(user.roles());
 
         validatorUpdateUser.validate(user);
 
@@ -224,6 +212,17 @@ public final class DefaultUserService implements UserService {
         log.trace("Updated user {} using data {}", user.username(), user);
 
         return updated;
+    }
+
+    private final void validateRoles(final Collection<Role> roles) {
+        roles.stream()
+            .map(Role::name)
+            .filter(name -> !roleRepository.exists(name))
+            .findFirst()
+            .ifPresent(name -> {
+                log.error("Missing role {}", name);
+                throw new MissingRoleException(name);
+            });
     }
 
 }

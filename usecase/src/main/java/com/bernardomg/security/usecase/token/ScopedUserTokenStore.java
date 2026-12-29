@@ -31,7 +31,6 @@ import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.bernardomg.security.domain.user.exception.ConsumedTokenException;
 import com.bernardomg.security.domain.user.exception.MissingUserTokenException;
 import com.bernardomg.security.domain.user.exception.MissingUsernameException;
 import com.bernardomg.security.domain.user.model.User;
@@ -101,20 +100,18 @@ public final class ScopedUserTokenStore implements UserTokenStore {
 
         log.trace("Consuming token with scope {}", tokenScope);
 
-        readToken = userTokenRepository.findOneByScope(token, tokenScope)
+        readToken = userTokenRepository.findOne(token)
+            .filter(value -> tokenScope.equals(value.scope()))
             .orElseThrow(() -> {
-                log.error("Token missing with scope {}: {}", tokenScope, token);
+                log.error("Token missing with scope {}", tokenScope);
                 throw new MissingUserTokenException(token);
             });
 
-        if (readToken.consumed()) {
-            log.warn("Token already consumed with scope {}: {}", tokenScope, token);
-            throw new ConsumedTokenException(token);
-        }
+        readToken.checkStatus(tokenScope);
 
         updated = readToken.consume();
         userTokenRepository.save(updated);
-        log.trace("Consumed token {} with scope {}", token, tokenScope);
+        log.trace("Consumed token with scope {}", tokenScope);
     }
 
     @Override
@@ -146,7 +143,7 @@ public final class ScopedUserTokenStore implements UserTokenStore {
         return userTokenRepository.findOneByScope(token, tokenScope)
             .map(UserToken::username)
             .orElseThrow(() -> {
-                log.error("Missing user token {}", token);
+                log.error("Missing user token");
                 throw new MissingUserTokenException(token);
             });
     }

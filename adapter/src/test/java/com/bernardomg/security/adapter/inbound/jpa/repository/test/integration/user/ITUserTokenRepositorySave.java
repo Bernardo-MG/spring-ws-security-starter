@@ -4,6 +4,7 @@ package com.bernardomg.security.adapter.inbound.jpa.repository.test.integration.
 import java.util.Collection;
 
 import org.assertj.core.api.Assertions;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,11 +16,12 @@ import com.bernardomg.security.adapter.test.config.token.annotation.ActiveToken;
 import com.bernardomg.security.adapter.test.config.user.annotation.EnabledUserWithoutRole;
 import com.bernardomg.security.adapter.test.config.user.factory.UserTokenEntities;
 import com.bernardomg.security.adapter.test.config.user.factory.UserTokens;
+import com.bernardomg.security.domain.user.exception.MissingUsernameException;
 import com.bernardomg.security.domain.user.model.UserToken;
 import com.bernardomg.security.domain.user.repository.UserTokenRepository;
 
 @IntegrationTest
-@DisplayName("UserTokenRepository - save")
+@DisplayName("JpaUserTokenRepository - save")
 class ITUserTokenRepositorySave {
 
     @Autowired
@@ -29,11 +31,37 @@ class ITUserTokenRepositorySave {
     private UserTokenSpringRepository springRepository;
 
     @Test
+    @DisplayName("When saving an existing token, then its identity is preserved")
+    @EnabledUserWithoutRole
+    @ActiveToken
+    void testSave_Existing_RetainsIdentity() {
+        final UserToken token;
+        final Long      id;
+
+        // GIVEN
+        token = UserTokens.revoked();
+        id = springRepository.findAll()
+            .getFirst()
+            .getId();
+
+        // WHEN
+        repository.save(token);
+
+        // THEN
+        Assertions.assertThat(springRepository.findAll())
+            .as("The original token identity is preserved")
+            .singleElement()
+            .extracting(UserTokenEntity::getId)
+            .isEqualTo(id);
+    }
+
+    @Test
     @DisplayName("When saving an existing token, then it is updated")
     @EnabledUserWithoutRole
     @ActiveToken
     void testSave_Existing_Updated() {
         final Collection<UserTokenEntity> tokens;
+
         // WHEN
         repository.save(UserTokens.revoked());
 
@@ -41,9 +69,29 @@ class ITUserTokenRepositorySave {
         tokens = springRepository.findAll();
 
         Assertions.assertThat(tokens)
-            .as("tokens")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id")
-            .containsExactly(UserTokenEntities.revoked());
+            .as("The existing token is updated")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id")
+            .isEqualTo(UserTokenEntities.revoked());
+    }
+
+    @Test
+    @DisplayName("When saving a token for a nonexistent user, then an exception is thrown")
+    void testSave_MissingUser() {
+        final UserToken        token;
+        final ThrowingCallable action;
+
+        // GIVEN
+        token = UserTokens.valid();
+
+        // WHEN
+        action = () -> repository.save(token);
+
+        // THEN
+        Assertions.assertThatThrownBy(action)
+            .as("The missing token owner is reported")
+            .isInstanceOf(MissingUsernameException.class);
     }
 
     @Test
@@ -59,9 +107,11 @@ class ITUserTokenRepositorySave {
         tokens = springRepository.findAll();
 
         Assertions.assertThat(tokens)
-            .as("tokens")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id")
-            .containsExactly(UserTokenEntities.valid());
+            .as("The token is persisted")
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id")
+            .isEqualTo(UserTokenEntities.valid());
     }
 
     @Test
@@ -75,7 +125,7 @@ class ITUserTokenRepositorySave {
 
         // THEN
         Assertions.assertThat(token)
-            .as("token")
+            .as("The token is returned")
             .isEqualTo(UserTokens.valid());
     }
 

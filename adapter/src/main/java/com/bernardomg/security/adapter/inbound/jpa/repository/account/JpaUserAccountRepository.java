@@ -32,6 +32,7 @@ import org.slf4j.LoggerFactory;
 
 import com.bernardomg.security.adapter.inbound.jpa.model.user.UserEntity;
 import com.bernardomg.security.adapter.inbound.jpa.repository.user.UserSpringRepository;
+import com.bernardomg.security.domain.account.exception.MissingAccountException;
 import com.bernardomg.security.domain.account.model.Account;
 import com.bernardomg.security.domain.account.repository.AccountRepository;
 
@@ -74,24 +75,21 @@ public final class JpaUserAccountRepository implements AccountRepository {
 
     @Override
     public final Account save(final Account account) {
-        final Optional<UserEntity> readUser;
-        final UserEntity           user;
-        final UserEntity           updated;
-        final Account              result;
+        final UserEntity user;
+        final UserEntity updated;
+        final Account    result;
 
         log.trace("Saving account {}", account);
 
-        readUser = userSpringRepository.findByUsername(account.username());
-        if (readUser.isPresent()) {
-            user = readUser.get();
-            user.setName(account.name());
-            user.setEmail(account.email());
-            updated = userSpringRepository.save(user);
-            result = AccountEntityMapper.toDomain(updated);
-        } else {
-            log.warn("No account for username {}", account.username());
-            result = new Account(null, null, null);
-        }
+        user = userSpringRepository.findByUsername(account.username())
+            .orElseThrow(() -> {
+                log.error("No account for username {}", account.username());
+                return new MissingAccountException(account.username());
+            });
+        user.setName(account.name());
+        user.setEmail(account.email());
+        updated = userSpringRepository.save(user);
+        result = AccountEntityMapper.toDomain(updated);
 
         log.trace("Saved account {}", result);
 

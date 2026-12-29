@@ -25,7 +25,6 @@
 package com.bernardomg.security.usecase.password.change.service;
 
 import java.util.Objects;
-import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -93,39 +92,38 @@ public final class DefaultPasswordChangeService implements PasswordChangeService
 
     @Override
     public final void changePasswordForUserInSession(final String oldPassword, final String newPassword) {
-        final Optional<String> username;
-        final Optional<User>   user;
-        final String           encodedPassword;
+        final String username;
+        final User   user;
+        final String encodedPassword;
 
-        // TODO: handle missing username
-        username = usernameInSessionProvider.getCurrentUsername();
-        if (username.isEmpty()) {
-            throw new InvalidPasswordChangeException("No user authenticated", "");
-        }
+        username = usernameInSessionProvider.getCurrentUsername()
+            .orElseThrow(() -> {
+                log.error("No user authenticated");
+                return new InvalidPasswordChangeException("No user authenticated", "");
+            });
 
         log.trace("Changing password for user {}", username);
 
         // Validate the user exists
-        user = repository.findOne(username.get());
-        if (user.isEmpty()) {
-            // TODO: Is this exception being hid?
-            log.error("Missing user {}", username);
-            throw new MissingUsernameException(username.get());
-        }
+        user = repository.findOne(username)
+            .orElseThrow(() -> {
+                log.error("Missing user {}", username);
+                return new MissingUsernameException(username);
+            });
 
         // TODO: Move to validator
-        validatePassword(user.get(), oldPassword);
+        validatePassword(user, oldPassword);
 
         log.trace("Validating new password");
         validatorChange.validate(newPassword);
 
         // Make sure the user can change the password
-        authorizePasswordChange(user.get());
+        authorizePasswordChange(user);
 
         encodedPassword = passwordEncrypter.encrypt(newPassword);
-        repository.resetPassword(username.get(), encodedPassword);
+        repository.resetPassword(username, encodedPassword);
 
-        log.trace("Changed password for user {}", username.get());
+        log.trace("Changed password for user {}", username);
     }
 
     /**
@@ -159,7 +157,10 @@ public final class DefaultPasswordChangeService implements PasswordChangeService
 
         // Verify the current password matches the original one
         password = repository.findPassword(user.username())
-            .get();
+            .orElseThrow(() -> {
+                log.error("No stored password");
+                return new InvalidPasswordChangeException("No stored password", user.username());
+            });
         if (!passwordEncrypter.matches(oldPassword, password)) {
             log.error("Received a password which doesn't match the one stored for username {}", user.username());
             failure = new FieldFailure("notMatch", "oldPassword", oldPassword);

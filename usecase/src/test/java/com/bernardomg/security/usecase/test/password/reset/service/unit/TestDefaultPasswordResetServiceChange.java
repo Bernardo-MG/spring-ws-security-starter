@@ -2,6 +2,7 @@
 package com.bernardomg.security.usecase.test.password.reset.service.unit;
 
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 
 import java.util.Optional;
@@ -11,6 +12,7 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -32,7 +34,7 @@ import com.bernardomg.validation.domain.model.FieldFailure;
 import com.bernardomg.validation.test.assertion.ValidationAssertions;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("DefaultPasswordResetService - change password")
+@DisplayName("DefaultPasswordResetService - changePassword")
 class TestDefaultPasswordResetServiceChange {
 
     @Mock
@@ -182,9 +184,12 @@ class TestDefaultPasswordResetServiceChange {
     }
 
     @Test
-    @DisplayName("When changing a password with a reset token, then the token is consumed")
-    void testChangePassword_TokenConsumed() {
+    @DisplayName("When the token is used, then it is consumed before changing the user")
+    void testChangePassword_TokenConsumedBeforeReset() {
+        final InOrder order;
+
         // GIVEN
+        given(passwordEncrypter.encrypt(UserConstants.NEW_PASSWORD)).willReturn(UserConstants.ENCODED_PASSWORD);
         given(tokenStore.getUsername(Tokens.TOKEN)).willReturn(UserConstants.USERNAME);
         given(userRepository.findOne(UserConstants.USERNAME)).willReturn(Optional.of(Users.enabled()));
 
@@ -192,7 +197,11 @@ class TestDefaultPasswordResetServiceChange {
         service.changePassword(Tokens.TOKEN, UserConstants.NEW_PASSWORD);
 
         // THEN
-        verify(tokenStore).consumeToken(Tokens.TOKEN);
+        order = inOrder(tokenStore, userRepository);
+        order.verify(tokenStore)
+            .consumeToken(Tokens.TOKEN);
+        order.verify(userRepository)
+            .resetPassword(UserConstants.USERNAME, UserConstants.ENCODED_PASSWORD);
     }
 
 }

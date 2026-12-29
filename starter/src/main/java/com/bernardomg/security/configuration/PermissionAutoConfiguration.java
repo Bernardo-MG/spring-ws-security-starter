@@ -71,9 +71,10 @@ public class PermissionAutoConfiguration {
     }
 
     @Bean("resourcePermissionRepository")
-    public ResourcePermissionRepository
-            getResourcePermissionRepository(final ResourcePermissionSpringRepository resourcePermissionRepository) {
-        return new JpaResourcePermissionRepository(resourcePermissionRepository);
+    public ResourcePermissionRepository getResourcePermissionRepository(
+            final ResourcePermissionSpringRepository resourcePermissionRepository,
+            final ActionSpringRepository actionRepository, final ResourceSpringRepository resourceRepository) {
+        return new JpaResourcePermissionRepository(resourcePermissionRepository, actionRepository, resourceRepository);
     }
 
     @Bean("resourceRepository")
