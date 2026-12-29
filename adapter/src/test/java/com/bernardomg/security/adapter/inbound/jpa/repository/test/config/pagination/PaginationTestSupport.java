@@ -18,12 +18,14 @@ public abstract class PaginationTestSupport<T> {
         totalElements = Objects.requireNonNull(total);
     }
 
-    protected final void assertPageContents(final Page<T> data, final T expected) {
+    protected final void assertPageContents(final Page<T> data, final T expected, final String... ignoredFields) {
         Assertions.assertThat(data)
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
             .as("paged data")
             .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields(ignoredFields)
             .isEqualTo(expected);
     }
 

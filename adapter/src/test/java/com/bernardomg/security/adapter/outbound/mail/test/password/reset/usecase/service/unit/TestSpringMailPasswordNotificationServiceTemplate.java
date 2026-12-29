@@ -135,8 +135,7 @@ class TestSpringMailPasswordNotificationServiceTemplate {
         passwordNotificationService.sendPasswordRecoveryMessage(NotificationRecipient.from(user), token);
 
         // THEN
-        assertThat(preparators[0])
-            .as("The email preparator is generated")
+        assertThat(preparators[0]).as("The email preparator is generated")
             .isNotNull();
 
         preparators[0].prepare(message);
