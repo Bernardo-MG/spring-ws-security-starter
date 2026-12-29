@@ -678,5 +678,10 @@
             Audit creation date is set automatically in the DB.
          </action>
       </release>
+      <release version="0.15.25" date="2026-12-29" description="JPA corrections">
+         <action dev="bmg" type="fix">
+            JPA corrections.
+         </action>
+      </release>
    </body>
 </document>
