@@ -5,6 +5,7 @@ import com.bernardomg.framework.testing.architecture.rule.CodingRules;
 import com.bernardomg.framework.testing.architecture.rule.DependencyRules;
 import com.bernardomg.framework.testing.architecture.rule.JpaEntityRules;
 import com.bernardomg.framework.testing.architecture.rule.ServiceRules;
+import com.bernardomg.framework.testing.architecture.rule.TransactionalRules;
 import com.bernardomg.framework.testing.architecture.rule.ValidationRules;
 import com.bernardomg.framework.testing.architecture.rule.springframework.SpringRules;
 import com.bernardomg.security.architecture.config.IgnoreGenerated;
@@ -26,7 +27,7 @@ public class TestArchitectureRules {
     @ArchTest
     static final ArchTests configurationRules   = ArchTests.in(SpringRules.class);
 
-    // TODO: Update rules
+    // TODO: Review packages
     // @ArchTest
     // static final ArchTests controllerRules = ArchTests.in(SpringControllerRules.class);
 
@@ -39,7 +40,7 @@ public class TestArchitectureRules {
     @ArchTest
     static final ArchTests layerDependencyRules = ArchTests.in(LayerDependencyRules.class);
 
-    // TODO: Update rules
+    // TODO: Review packages
     // @ArchTest
     // static final ArchTests repositoryRules = ArchTests.in(RepositoryRules.class);
 
@@ -52,9 +53,8 @@ public class TestArchitectureRules {
     @ArchTest
     static final ArchTests testImportRules      = ArchTests.in(TestImportRules.class);
 
-    // TODO: Update rules
-    // @ArchTest
-    // static final ArchTests transactionalRules = ArchTests.in(TransactionalRules.class);
+    @ArchTest
+    static final ArchTests transactionalRules   = ArchTests.in(TransactionalRules.class);
 
     @ArchTest
     static final ArchTests validationRules      = ArchTests.in(ValidationRules.class);
