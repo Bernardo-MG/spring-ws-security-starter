@@ -25,7 +25,7 @@ import com.bernardomg.security.springframework.test.auth.config.factory.Security
 import com.bernardomg.security.springframework.test.user.config.factory.UserConstants;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("SpringSecurityAccountInSessionProvider - get current account")
+@DisplayName("SpringSecurityAccountInSessionProvider - getCurrentAccount")
 class TestSpringSecurityAccountInSessionProviderGetCurrentAccount {
 
     @Mock
@@ -47,7 +47,7 @@ class TestSpringSecurityAccountInSessionProviderGetCurrentAccount {
 
     @Test
     @DisplayName("When the user is authenticated, then the account is returned")
-    void testgetCurrentAccount_Authenticated() {
+    void testGetCurrentAccount_Authenticated() {
         final Optional<Account> account;
 
         // GIVEN
@@ -69,7 +69,7 @@ class TestSpringSecurityAccountInSessionProviderGetCurrentAccount {
 
     @Test
     @DisplayName("When the principal is invalid, then no account is returned")
-    void testgetCurrentAccount_InvalidPrincipal() {
+    void testGetCurrentAccount_InvalidPrincipal() {
         final Optional<Account> account;
 
         // GIVEN
@@ -89,7 +89,7 @@ class TestSpringSecurityAccountInSessionProviderGetCurrentAccount {
 
     @Test
     @DisplayName("When authentication is missing, then no account is returned")
-    void testgetCurrentAccount_NoAuthentication() {
+    void testGetCurrentAccount_NoAuthentication() {
         final Optional<Account> account;
 
         // GIVEN
@@ -107,7 +107,7 @@ class TestSpringSecurityAccountInSessionProviderGetCurrentAccount {
 
     @Test
     @DisplayName("When the user is not authenticated, then no account is returned")
-    void testgetCurrentAccount_NotAuthenticated() {
+    void testGetCurrentAccount_NotAuthenticated() {
         final Optional<Account> account;
 
         // GIVEN

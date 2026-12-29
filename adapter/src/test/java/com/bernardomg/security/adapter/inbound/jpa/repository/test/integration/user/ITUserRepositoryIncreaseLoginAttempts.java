@@ -17,7 +17,7 @@ import com.bernardomg.security.adapter.test.config.user.factory.UserConstants;
 import com.bernardomg.security.domain.user.repository.UserRepository;
 
 @IntegrationTest
-@DisplayName("UserRepository - increase login attempts")
+@DisplayName("JpaUserRepository - increaseLoginAttempts")
 class ITUserRepositoryIncreaseLoginAttempts {
 
     @Autowired
@@ -29,7 +29,7 @@ class ITUserRepositoryIncreaseLoginAttempts {
     @Test
     @DisplayName("When increasing attempts for a user with login attempts, then the updated attempts are persisted")
     @MaxLoginAttemptsUser
-    void testLoginAttempts_MaxAttempts_PersistedData() {
+    void testIncreaseLoginAttempts_MaxAttempts_PersistedData() {
         final List<UserEntity> users;
 
         // WHEN
@@ -39,8 +39,7 @@ class ITUserRepositoryIncreaseLoginAttempts {
         users = userSpringRepository.findAll();
         Assertions.assertThat(users)
             .as("users")
-            .hasSize(1)
-            .first()
+            .singleElement()
             .extracting(UserEntity::getLoginAttempts)
             .as("login attempts")
             .isEqualTo(UserConstants.MAX_LOGIN_ATTEMPTS + 1);
@@ -49,7 +48,7 @@ class ITUserRepositoryIncreaseLoginAttempts {
     @Test
     @DisplayName("When increasing attempts for a user with login attempts, then the updated attempts are returned")
     @MaxLoginAttemptsUser
-    void testLoginAttempts_MaxAttempts_ReturnedData() {
+    void testIncreaseLoginAttempts_MaxAttempts_ReturnedData() {
         final int attempts;
 
         // WHEN
@@ -64,7 +63,7 @@ class ITUserRepositoryIncreaseLoginAttempts {
     @Test
     @DisplayName("When increasing attempts for a user without login attempts, then one attempt is persisted")
     @EnabledUserWithRole
-    void testLoginAttempts_NoAttempts_PersistedData() {
+    void testIncreaseLoginAttempts_NoAttempts_PersistedData() {
         final List<UserEntity> users;
 
         // WHEN
@@ -74,8 +73,7 @@ class ITUserRepositoryIncreaseLoginAttempts {
         users = userSpringRepository.findAll();
         Assertions.assertThat(users)
             .as("users")
-            .hasSize(1)
-            .first()
+            .singleElement()
             .extracting(UserEntity::getLoginAttempts)
             .as("login attempts")
             .isEqualTo(1);
@@ -84,7 +82,7 @@ class ITUserRepositoryIncreaseLoginAttempts {
     @Test
     @DisplayName("When increasing attempts for a user without login attempts, then one attempt is returned")
     @EnabledUserWithRole
-    void testLoginAttempts_NoAttempts_ReturnedData() {
+    void testIncreaseLoginAttempts_NoAttempts_ReturnedData() {
         final int attempts;
 
         // WHEN
@@ -97,8 +95,8 @@ class ITUserRepositoryIncreaseLoginAttempts {
     }
 
     @Test
-    @DisplayName("When the user does not exist, then zero attempts are returned")
-    void testLoginAttempts_NoData_ReturnedData() {
+    @DisplayName("When the user does not exist, then minus one is returned")
+    void testIncreaseLoginAttempts_NoData_ReturnedData() {
         final int attempts;
 
         // WHEN

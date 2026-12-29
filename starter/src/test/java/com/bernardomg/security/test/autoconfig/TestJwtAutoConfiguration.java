@@ -1,7 +1,7 @@
 
 package com.bernardomg.security.test.autoconfig;
 
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import javax.crypto.SecretKey;
 
@@ -29,24 +29,17 @@ final class TestJwtAutoConfiguration {
             // WHEN
             .run(context -> {
                 // THEN
-                assertSoftly(softly -> {
-                    softly.assertThat(context.getStartupFailure())
-                        .as("When auto-configuration uses default settings, then the default beans are created (context get startup failure)")
-                        .isNull();
-                    if (context.getStartupFailure() == null) {
-                        softly.assertThat(context.getBeansOfType(SecretKey.class))
-                            .as("SecretKey beans")
-                            .containsOnlyKeys("jwtSecretKey");
+                assertThat(context.getStartupFailure()).as(
+                    "When auto-configuration uses default settings, then the default beans are created (context get startup failure)")
+                    .isNull();
+                assertThat(context.getBeansOfType(SecretKey.class)).as("SecretKey beans")
+                    .containsOnlyKeys("jwtSecretKey");
 
-                        softly.assertThat(context.getBeansOfType(TokenDecoder.class))
-                            .as("TokenDecoder beans")
-                            .containsOnlyKeys("jwtTokenDecoder");
+                assertThat(context.getBeansOfType(TokenDecoder.class)).as("TokenDecoder beans")
+                    .containsOnlyKeys("jwtTokenDecoder");
 
-                        softly.assertThat(context.getBeansOfType(TokenEncoder.class))
-                            .as("TokenEncoder beans")
-                            .containsOnlyKeys("jwtTokenEncoder");
-                    }
-                });
+                assertThat(context.getBeansOfType(TokenEncoder.class)).as("TokenEncoder beans")
+                    .containsOnlyKeys("jwtTokenEncoder");
             });
     }
 
@@ -56,15 +49,8 @@ final class TestJwtAutoConfiguration {
         // WHEN
         contextRunner.run(context -> {
             // THEN
-            assertSoftly(softly -> {
-                softly.assertThat(context.getStartupFailure())
-                    .as("startup failure")
-                    .isNotNull();
-
-                softly.assertThat(context.getStartupFailure())
-                    .as("startup failure message")
-                    .hasMessageContaining("security.jwt");
-            });
+            assertThat(context.getStartupFailure()).as("The startup failure identifies the missing JWT secret")
+                .hasMessageContaining("security.jwt");
         });
     }
 
@@ -77,11 +63,8 @@ final class TestJwtAutoConfiguration {
             // WHEN
             .run(context -> {
                 // THEN
-                assertSoftly(softly -> {
-                    softly.assertThat(context.getStartupFailure())
-                        .as("startup failure")
-                        .isNotNull();
-                });
+                assertThat(context.getStartupFailure()).as("startup failure")
+                    .isNotNull();
             });
     }
 

@@ -23,7 +23,7 @@ import com.bernardomg.security.usecase.login.service.DefaultLoginRegisterService
 import com.bernardomg.security.usecase.test.login.config.factory.LoginRegisters;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("DefaultLoginRegisterService - get all")
+@DisplayName("DefaultLoginRegisterService - getAll")
 class TestLoginRegisterServiceGetAll {
 
     @Mock
@@ -55,7 +55,8 @@ class TestLoginRegisterServiceGetAll {
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
             .as("logins")
-            .containsExactly(LoginRegisters.loggedIn());
+            .singleElement()
+            .isEqualTo(LoginRegisters.loggedIn());
     }
 
     @Test

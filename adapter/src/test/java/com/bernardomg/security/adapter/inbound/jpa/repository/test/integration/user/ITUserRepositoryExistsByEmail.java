@@ -12,7 +12,7 @@ import com.bernardomg.security.adapter.test.config.user.factory.UserConstants;
 import com.bernardomg.security.domain.user.repository.UserRepository;
 
 @IntegrationTest
-@DisplayName("UserRepository - exists by email")
+@DisplayName("JpaUserRepository - existsByEmail")
 class ITUserRepositoryExistsByEmail {
 
     @Autowired

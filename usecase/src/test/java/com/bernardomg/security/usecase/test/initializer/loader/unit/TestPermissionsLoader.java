@@ -2,15 +2,14 @@
 package com.bernardomg.security.usecase.test.initializer.loader.unit;
 
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import java.util.List;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -21,35 +20,32 @@ import com.bernardomg.security.usecase.initializer.domain.model.PermissionConfig
 import com.bernardomg.security.usecase.initializer.domain.model.ResourcePermissionConfig;
 import com.bernardomg.security.usecase.initializer.loader.DefaultPermissionsLoaderService;
 import com.bernardomg.security.usecase.initializer.loader.PermissionConfigLoader;
-import com.bernardomg.security.usecase.initializer.loader.PermissionsLoaderService;
 import com.bernardomg.security.usecase.test.permission.config.factory.Actions;
 import com.bernardomg.security.usecase.test.permission.config.factory.PermissionConstants;
 import com.bernardomg.security.usecase.test.permission.config.factory.ResourcePermissions;
 import com.bernardomg.security.usecase.test.permission.config.factory.Resources;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("PermissionsLoader - load")
+@DisplayName("DefaultPermissionsLoaderService - load")
 class TestPermissionsLoader {
 
     @Mock
-    private ActionRepository             actionRepository;
+    private ActionRepository                actionRepository;
 
     @Mock
-    private ResourcePermissionConfig     permission;
+    private PermissionConfig                permissionConfig;
 
     @Mock
-    private PermissionConfig             permissionConfig;
+    private PermissionConfigLoader          permissionConfigLoader;
 
     @Mock
-    private PermissionConfigLoader       permissionConfigLoader;
+    private ResourcePermissionRepository    resourcePermissionRepository;
 
     @Mock
-    private ResourcePermissionRepository resourcePermissionRepository;
+    private ResourceRepository              resourceRepository;
 
-    @Mock
-    private ResourceRepository           resourceRepository;
-
-    private PermissionsLoaderService     service;
+    @InjectMocks
+    private DefaultPermissionsLoaderService service;
 
     private final ResourcePermissionConfig getPermission() {
         final ResourcePermissionConfig permission;
@@ -59,15 +55,6 @@ class TestPermissionsLoader {
         permission.setActions(List.of("create"));
 
         return permission;
-    }
-
-    @BeforeEach
-    void setupConfig() {}
-
-    @BeforeEach
-    void setupService() {
-        service = new DefaultPermissionsLoaderService(actionRepository, resourceRepository,
-            resourcePermissionRepository, permissionConfigLoader);
     }
 
     @Test
@@ -129,13 +116,10 @@ class TestPermissionsLoader {
     @Test
     @DisplayName("When no permission data is provided, then nothing is saved")
     void testLoad_NoData() {
-        final PermissionConfig config;
-
         // GIVEN
-        config = mock(PermissionConfig.class);
-        given(config.getActions()).willReturn(List.of());
-        given(config.getPermissions()).willReturn(List.of());
-        given(permissionConfigLoader.load()).willReturn(List.of(config));
+        given(permissionConfig.getActions()).willReturn(List.of());
+        given(permissionConfig.getPermissions()).willReturn(List.of());
+        given(permissionConfigLoader.load()).willReturn(List.of(permissionConfig));
 
         // WHEN
         service.load();

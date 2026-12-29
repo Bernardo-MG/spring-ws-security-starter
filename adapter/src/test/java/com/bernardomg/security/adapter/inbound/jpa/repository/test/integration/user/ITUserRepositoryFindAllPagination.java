@@ -20,7 +20,7 @@ import com.bernardomg.security.domain.user.filter.UserFilter;
 import com.bernardomg.security.domain.user.model.User;
 import com.bernardomg.security.domain.user.repository.UserRepository;
 
-@DisplayName("UserRepository - find all paginated")
+@DisplayName("JpaUserRepository - findAll")
 @IntegrationTest
 @EnabledUserWithRole
 @Disabled("Comparison fails due to audit")
@@ -43,7 +43,7 @@ class ITUserRepositoryFindAllPagination extends PaginationTestSupport<User> {
 
     @Test
     @DisplayName("When the first page is requested, then all page data is returned")
-    void testGetAll_Page1_Data() {
+    void testFindAll_Page1_Data() {
         final Page<User> users;
         final Pagination pagination;
 
@@ -59,7 +59,7 @@ class ITUserRepositoryFindAllPagination extends PaginationTestSupport<User> {
 
     @Test
     @DisplayName("When the second page is requested, then all page data is returned")
-    void testGetAll_Page2_Data() {
+    void testFindAll_Page2_Data() {
         final UserFilter sample;
         final Page<User> users;
         final Pagination pagination;

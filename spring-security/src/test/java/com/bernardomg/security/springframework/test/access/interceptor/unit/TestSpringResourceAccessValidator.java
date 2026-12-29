@@ -22,7 +22,7 @@ import com.bernardomg.security.springframework.access.interceptor.SecurityContex
 import com.bernardomg.security.springframework.test.permission.config.factory.PermissionConstants;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("SecurityContextHolderResourceAccessValidator - is authorized")
+@DisplayName("SecurityContextHolderResourceAccessValidator - isAuthorized")
 class TestSpringResourceAccessValidator {
 
     @Mock

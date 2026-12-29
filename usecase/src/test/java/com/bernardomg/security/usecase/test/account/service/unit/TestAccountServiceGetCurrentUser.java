@@ -20,7 +20,7 @@ import com.bernardomg.security.usecase.session.AccountInSessionProvider;
 import com.bernardomg.security.usecase.test.account.config.factory.Accounts;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("DefaultAccountService - get current user")
+@DisplayName("DefaultAccountService - getCurrentUser")
 class TestAccountServiceGetCurrentUser {
 
     @Mock

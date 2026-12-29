@@ -23,7 +23,7 @@ import com.bernardomg.security.usecase.permission.service.DefaultPermissionServi
 import com.bernardomg.security.usecase.test.permission.config.factory.ResourcePermissions;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("DefaultPermissionService - get all")
+@DisplayName("DefaultPermissionService - getAll")
 class TestDefaultPermissionServiceGetAll {
 
     @Mock
@@ -55,7 +55,8 @@ class TestDefaultPermissionServiceGetAll {
             .as("When permissions exist, then they are returned (read)")
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
-            .containsExactly(ResourcePermissions.read());
+            .singleElement()
+            .isEqualTo(ResourcePermissions.read());
     }
 
     @Test

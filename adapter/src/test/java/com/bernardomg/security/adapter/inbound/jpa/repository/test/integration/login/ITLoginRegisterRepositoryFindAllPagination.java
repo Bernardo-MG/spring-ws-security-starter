@@ -39,7 +39,7 @@ class ITLoginRegisterRepositoryFindAllPagination extends PaginationTestSupport<L
 
     @Test
     @DisplayName("When the first page is requested, then all page data is returned")
-    void testGetAll_Page1() {
+    void testFindAll_Page1() {
         final Page<LoginRegister> logins;
         final Pagination          pagination;
 
@@ -55,7 +55,7 @@ class ITLoginRegisterRepositoryFindAllPagination extends PaginationTestSupport<L
 
     @Test
     @DisplayName("When the second page is requested, then all page data is returned")
-    void testGetAll_Page2() {
+    void testFindAll_Page2() {
         final Page<LoginRegister> logins;
         final Pagination          pagination;
         final Sorting             sorting;

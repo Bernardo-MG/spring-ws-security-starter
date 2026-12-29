@@ -4,7 +4,6 @@ package com.bernardomg.security.adapter.inbound.jpa.repository.test.integration.
 import java.util.Optional;
 
 import org.assertj.core.api.Assertions;
-import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,7 +18,7 @@ import com.bernardomg.security.domain.role.model.Role;
 import com.bernardomg.security.domain.role.repository.RoleRepository;
 
 @IntegrationTest
-@DisplayName("RoleRepository - find one")
+@DisplayName("JpaRoleRepository - findOne")
 class ITRoleRepositoryFindOne {
 
     @Autowired
@@ -35,16 +34,12 @@ class ITRoleRepositoryFindOne {
         role = repository.findOne(RoleConstants.NAME);
 
         // THEN
-        SoftAssertions.assertSoftly(softly -> {
-            softly.assertThat(role)
-                .as("the role is present")
-                .isPresent();
-            role.ifPresent(actual -> softly.assertThat(actual)
-                .as("the returned role matches")
-                .usingRecursiveComparison()
-                .ignoringFields("audit")
-                .isEqualTo(Roles.withoutPermissions()));
-        });
+        Assertions.assertThat(role)
+            .as("the returned role matches")
+            .get()
+            .usingRecursiveComparison()
+            .ignoringFields("audit")
+            .isEqualTo(Roles.withoutPermissions());
     }
 
     @Test
@@ -86,16 +81,12 @@ class ITRoleRepositoryFindOne {
         role = repository.findOne(RoleConstants.NAME);
 
         // THEN
-        SoftAssertions.assertSoftly(softly -> {
-            softly.assertThat(role)
-                .as("the role is present")
-                .isPresent();
-            role.ifPresent(actual -> softly.assertThat(actual)
-                .as("the returned role includes its permissions")
-                .usingRecursiveComparison()
-                .ignoringFields("audit")
-                .isEqualTo(Roles.withPermissions()));
-        });
+        Assertions.assertThat(role)
+            .as("the returned role includes its permissions")
+            .get()
+            .usingRecursiveComparison()
+            .ignoringFields("audit")
+            .isEqualTo(Roles.withPermissions());
     }
 
     @Test
@@ -108,16 +99,12 @@ class ITRoleRepositoryFindOne {
         role = repository.findOne(RoleConstants.NAME);
 
         // THEN
-        SoftAssertions.assertSoftly(softly -> {
-            softly.assertThat(role)
-                .as("the role is present")
-                .isPresent();
-            role.ifPresent(actual -> softly.assertThat(actual)
-                .as("the returned role includes its permission")
-                .usingRecursiveComparison()
-                .ignoringFields("audit")
-                .isEqualTo(Roles.withSinglePermission()));
-        });
+        Assertions.assertThat(role)
+            .as("the returned role includes its permission")
+            .get()
+            .usingRecursiveComparison()
+            .ignoringFields("audit")
+            .isEqualTo(Roles.withSinglePermission());
     }
 
 }

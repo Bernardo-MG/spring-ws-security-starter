@@ -23,7 +23,8 @@ public abstract class PaginationTestSupport<T> {
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
             .as("paged data")
-            .containsExactly(expected);
+            .singleElement()
+            .isEqualTo(expected);
     }
 
     protected final void assertPageMetadata(final Page<T> data, final int page) {

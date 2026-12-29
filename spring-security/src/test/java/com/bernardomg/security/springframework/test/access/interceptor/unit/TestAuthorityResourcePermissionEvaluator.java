@@ -17,7 +17,7 @@ import com.bernardomg.security.springframework.model.ResourceActionGrantedAuthor
 import com.bernardomg.security.springframework.test.auth.config.factory.Authentications;
 import com.bernardomg.security.springframework.test.permission.config.factory.PermissionConstants;
 
-@DisplayName("AuthorityResourcePermissionEvaluator - is authorized")
+@DisplayName("AuthorityResourcePermissionEvaluator - isAuthorized")
 class TestAuthorityResourcePermissionEvaluator {
 
     private static final String                  ACTION   = PermissionConstants.CREATE;

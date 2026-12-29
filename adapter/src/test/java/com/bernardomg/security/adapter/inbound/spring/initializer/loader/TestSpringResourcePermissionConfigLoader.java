@@ -3,7 +3,6 @@ package com.bernardomg.security.adapter.inbound.spring.initializer.loader;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -44,6 +43,8 @@ class TestSpringResourcePermissionConfigLoader {
         final Collection<PermissionConfig> result;
         final PermissionConfigLoader       loader;
         final Resource                     resource;
+        final PermissionConfig             expected;
+        final ResourcePermissionConfig     permission;
 
         // GIVEN
         resource = createResource("permissions.yml", """
@@ -56,37 +57,22 @@ class TestSpringResourcePermissionConfigLoader {
                 """);
         loader = new SpringResourcePermissionConfigLoader(List.of(resource));
 
+        permission = new ResourcePermissionConfig();
+        permission.setResource("data");
+        permission.setActions(List.of("create"));
+
+        expected = new PermissionConfig();
+        expected.setActions(List.of("create"));
+        expected.setPermissions(List.of(permission));
+
         // WHEN
         result = loader.load();
 
         // THEN
-        assertSoftly(softly -> {
-            final PermissionConfig         config;
-            final ResourcePermissionConfig permission;
-
-            softly.assertThat(result)
-                .as("When a permission configuration is available, then it is loaded (result)")
-                .hasSize(1);
-
-            config = result.iterator()
-                .next();
-            softly.assertThat(config.getActions())
-                .as("When a permission configuration is available, then it is loaded (config get actions)")
-                .containsExactly("create");
-            softly.assertThat(config.getPermissions())
-                .as("When a permission configuration is available, then it is loaded (config get permissions)")
-                .hasSize(1);
-
-            permission = config.getPermissions()
-                .iterator()
-                .next();
-            softly.assertThat(permission.getResource())
-                .as("When a permission configuration is available, then it is loaded (permission get resource)")
-                .isEqualTo("data");
-            softly.assertThat(permission.getActions())
-                .as("When a permission configuration is available, then it is loaded (permission get actions)")
-                .containsExactly("create");
-        });
+        assertThat(result).as("The loaded permission configuration")
+            .singleElement()
+            .usingRecursiveComparison()
+            .isEqualTo(expected);
     }
 
     @Test
@@ -104,22 +90,10 @@ class TestSpringResourcePermissionConfigLoader {
         result = loader.load();
 
         // THEN
-        assertSoftly(softly -> {
-            final PermissionConfig config;
-
-            softly.assertThat(result)
-                .as("When the resource is empty, then an empty configuration is produced (result)")
-                .hasSize(1);
-
-            config = result.iterator()
-                .next();
-            softly.assertThat(config.getActions())
-                .as("When the resource is empty, then an empty configuration is produced (config get actions)")
-                .isEmpty();
-            softly.assertThat(config.getPermissions())
-                .as("When the resource is empty, then an empty configuration is produced (config get permissions)")
-                .isEmpty();
-        });
+        assertThat(result).as("The loaded empty permission configuration")
+            .singleElement()
+            .usingRecursiveComparison()
+            .isEqualTo(new PermissionConfig());
     }
 
     @Test
@@ -173,19 +147,9 @@ class TestSpringResourcePermissionConfigLoader {
             .toList();
 
         // THEN
-        assertSoftly(softly -> {
-            softly.assertThat(result)
-                .as("When multiple permission configuration resources are available, then all are loaded (result)")
-                .hasSize(2);
-            softly.assertThat(result.get(0)
-                .getActions())
-                .as("When multiple permission configuration resources are available, then all are loaded (asserted value)")
-                .containsExactly("create");
-            softly.assertThat(result.get(1)
-                .getActions())
-                .as("When multiple permission configuration resources are available, then all are loaded (asserted value)")
-                .containsExactly("read");
-        });
+        assertThat(result).as("The configurations contain the actions in resource order")
+            .extracting(PermissionConfig::getActions)
+            .containsExactly(List.of("create"), List.of("read"));
     }
 
     @Test

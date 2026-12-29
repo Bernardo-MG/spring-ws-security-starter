@@ -15,7 +15,7 @@ import com.bernardomg.security.adapter.test.config.user.factory.UserEntities;
 import com.bernardomg.security.domain.user.repository.UserRepository;
 
 @IntegrationTest
-@DisplayName("UserRepository - clear login attempts")
+@DisplayName("JpaUserRepository - clearLoginAttempts")
 class ITUserRepositoryClearLoginAttempts {
 
     @Autowired
@@ -35,9 +35,10 @@ class ITUserRepositoryClearLoginAttempts {
         // THEN
         Assertions.assertThat(userSpringRepository.findAll())
             .as("users")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id", "roles.permissions.id", "audit",
-                "roles.audit")
-            .containsExactly(UserEntities.enabled());
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id", "roles.permissions.id", "audit", "roles.audit")
+            .isEqualTo(UserEntities.enabled());
     }
 
     @Test
@@ -51,9 +52,10 @@ class ITUserRepositoryClearLoginAttempts {
         // THEN
         Assertions.assertThat(userSpringRepository.findAll())
             .as("users")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id", "roles.permissions.id", "audit",
-                "roles.audit")
-            .containsExactly(UserEntities.enabled());
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id", "roles.permissions.id", "audit", "roles.audit")
+            .isEqualTo(UserEntities.enabled());
     }
 
     @Test

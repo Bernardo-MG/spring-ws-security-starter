@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -31,17 +30,29 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("JwtTokenFilter - filter")
+@DisplayName("JwtTokenFilter - doFilter")
 class TestJwtTokenFilter {
 
     @Mock
+    private Authentication            authentication;
+
+    @Mock
     private AuthenticationEntryPoint  authenticationEntryPoint;
+
+    @Mock
+    private AuthenticationException   exception;
+
+    @Mock
+    private Authentication            existing;
 
     @InjectMocks
     private JwtTokenFilter            filter;
 
     @Mock
     private FilterChain               filterChain;
+
+    @Mock
+    private Authentication            parsed;
 
     @Mock
     private HttpServletRequest        request;
@@ -63,13 +74,7 @@ class TestJwtTokenFilter {
     @Test
     @DisplayName("When a valid token is provided, then existing authentication is replaced")
     void testDoFilter_ExistingAuthenticationIsReplaced() throws ServletException, IOException {
-        final Authentication existing;
-        final Authentication parsed;
-
         // GIVEN
-        existing = Mockito.mock(Authentication.class);
-        parsed = Mockito.mock(Authentication.class);
-
         SecurityContextHolder.getContext()
             .setAuthentication(existing);
 
@@ -89,11 +94,7 @@ class TestJwtTokenFilter {
     @Test
     @DisplayName("When no token is provided, then the security context is not modified")
     void testDoFilter_NoToken() throws ServletException, IOException {
-        final Authentication existing;
-
         // GIVEN
-        existing = Mockito.mock(Authentication.class);
-
         SecurityContextHolder.getContext()
             .setAuthentication(existing);
 
@@ -112,13 +113,7 @@ class TestJwtTokenFilter {
     @Test
     @DisplayName("When token parsing fails, then the context is cleared and the failure is handled")
     void testDoFilter_ParsingFailure() throws ServletException, IOException {
-        final Authentication          existing;
-        final AuthenticationException exception;
-
         // GIVEN
-        existing = Mockito.mock(Authentication.class);
-        exception = Mockito.mock(AuthenticationException.class);
-
         SecurityContextHolder.getContext()
             .setAuthentication(existing);
 
@@ -138,13 +133,7 @@ class TestJwtTokenFilter {
     @Test
     @DisplayName("When token resolution fails, then the context is cleared and the failure is handled")
     void testDoFilter_ResolutionFailure() throws ServletException, IOException {
-        final Authentication          existing;
-        final AuthenticationException exception;
-
         // GIVEN
-        existing = Mockito.mock(Authentication.class);
-        exception = Mockito.mock(AuthenticationException.class);
-
         SecurityContextHolder.getContext()
             .setAuthentication(existing);
 
@@ -163,11 +152,7 @@ class TestJwtTokenFilter {
     @Test
     @DisplayName("When a valid token is provided, then the parsed authentication is stored")
     void testDoFilter_ValidToken() throws ServletException, IOException {
-        final Authentication authentication;
-
         // GIVEN
-        authentication = Mockito.mock(Authentication.class);
-
         given(tokenResolver.resolve(request)).willReturn(Optional.of(Tokens.TOKEN));
         given(tokenAuthenticationParser.parse(Tokens.TOKEN, request)).willReturn(authentication);
 

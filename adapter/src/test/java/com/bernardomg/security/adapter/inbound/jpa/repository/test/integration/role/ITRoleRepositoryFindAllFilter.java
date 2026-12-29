@@ -48,14 +48,16 @@ class ITRoleRepositoryFindAllFilter {
             .as("When filtering by name, then the matching role is returned (roles)")
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("audit")
-            .containsExactly(Roles.withoutPermissions());
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("audit")
+            .isEqualTo(Roles.withoutPermissions());
     }
 
     @Test
     @DisplayName("When filtering by a nonexistent name, then nothing is returned")
     @RoleWithoutPermissions
-    void testFindAll_FilterByName_NotExiting() {
+    void testFindAll_FilterByName_NotExisting() {
         final Page<Role> roles;
         final RoleFilter sample;
         final Pagination pagination;

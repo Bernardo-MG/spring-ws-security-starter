@@ -18,7 +18,7 @@ import com.bernardomg.security.domain.user.model.User;
 import com.bernardomg.security.domain.user.repository.UserRepository;
 
 @IntegrationTest
-@DisplayName("UserRepository - find all filtered")
+@DisplayName("JpaUserRepository - findAll")
 class ITUserRepositoryFindAllFiltered {
 
     @Autowired

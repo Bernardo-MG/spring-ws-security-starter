@@ -4,7 +4,6 @@ package com.bernardomg.security.adapter.inbound.jpa.repository.test.integration.
 import java.util.Optional;
 
 import org.assertj.core.api.Assertions;
-import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,7 +22,7 @@ import com.bernardomg.security.domain.user.model.User;
 import com.bernardomg.security.domain.user.repository.UserRepository;
 
 @IntegrationTest
-@DisplayName("UserRepository - find one by email")
+@DisplayName("JpaUserRepository - findOneByEmail")
 class ITUserRepositoryFindOneByEmail {
 
     @Autowired
@@ -39,16 +38,12 @@ class ITUserRepositoryFindOneByEmail {
         result = repository.findOneByEmail(UserConstants.EMAIL);
 
         // THEN
-        SoftAssertions.assertSoftly(softly -> {
-            softly.assertThat(result)
-                .as("the disabled user is present")
-                .isPresent();
-            result.ifPresent(actual -> softly.assertThat(actual)
-                .as("the disabled user's data matches")
-                .usingRecursiveComparison()
-                .ignoringFields("audit", "roles.audit")
-                .isEqualTo(Users.disabled()));
-        });
+        Assertions.assertThat(result)
+            .as("the disabled user's data matches")
+            .get()
+            .usingRecursiveComparison()
+            .ignoringFields("audit", "roles.audit")
+            .isEqualTo(Users.disabled());
     }
 
     @Test
@@ -61,16 +56,12 @@ class ITUserRepositoryFindOneByEmail {
         result = repository.findOneByEmail(UserConstants.EMAIL);
 
         // THEN
-        SoftAssertions.assertSoftly(softly -> {
-            softly.assertThat(result)
-                .as("the enabled user is present")
-                .isPresent();
-            result.ifPresent(actual -> softly.assertThat(actual)
-                .as("the enabled user's data matches")
-                .usingRecursiveComparison()
-                .ignoringFields("audit", "roles.audit")
-                .isEqualTo(Users.enabled()));
-        });
+        Assertions.assertThat(result)
+            .as("the enabled user's data matches")
+            .get()
+            .usingRecursiveComparison()
+            .ignoringFields("audit", "roles.audit")
+            .isEqualTo(Users.enabled());
     }
 
     @Test
@@ -83,16 +74,12 @@ class ITUserRepositoryFindOneByEmail {
         result = repository.findOneByEmail(UserConstants.EMAIL);
 
         // THEN
-        SoftAssertions.assertSoftly(softly -> {
-            softly.assertThat(result)
-                .as("the expired user is present")
-                .isPresent();
-            result.ifPresent(actual -> softly.assertThat(actual)
-                .as("the expired user's data matches")
-                .usingRecursiveComparison()
-                .ignoringFields("audit", "roles.audit")
-                .isEqualTo(Users.expired()));
-        });
+        Assertions.assertThat(result)
+            .as("the expired user's data matches")
+            .get()
+            .usingRecursiveComparison()
+            .ignoringFields("audit", "roles.audit")
+            .isEqualTo(Users.expired());
     }
 
     @Test
@@ -105,16 +92,12 @@ class ITUserRepositoryFindOneByEmail {
         result = repository.findOneByEmail(UserConstants.EMAIL);
 
         // THEN
-        SoftAssertions.assertSoftly(softly -> {
-            softly.assertThat(result)
-                .as("the user with an expired password is present")
-                .isPresent();
-            result.ifPresent(actual -> softly.assertThat(actual)
-                .as("the user's expired-password data matches")
-                .usingRecursiveComparison()
-                .ignoringFields("audit", "roles.audit")
-                .isEqualTo(Users.passwordExpired()));
-        });
+        Assertions.assertThat(result)
+            .as("the user's expired-password data matches")
+            .get()
+            .usingRecursiveComparison()
+            .ignoringFields("audit", "roles.audit")
+            .isEqualTo(Users.passwordExpired());
     }
 
     @Test
@@ -127,16 +110,12 @@ class ITUserRepositoryFindOneByEmail {
         result = repository.findOneByEmail(UserConstants.EMAIL);
 
         // THEN
-        SoftAssertions.assertSoftly(softly -> {
-            softly.assertThat(result)
-                .as("the locked user is present")
-                .isPresent();
-            result.ifPresent(actual -> softly.assertThat(actual)
-                .as("the locked user's data matches")
-                .usingRecursiveComparison()
-                .ignoringFields("audit", "roles.audit")
-                .isEqualTo(Users.locked()));
-        });
+        Assertions.assertThat(result)
+            .as("the locked user's data matches")
+            .get()
+            .usingRecursiveComparison()
+            .ignoringFields("audit", "roles.audit")
+            .isEqualTo(Users.locked());
     }
 
     @Test
@@ -163,16 +142,12 @@ class ITUserRepositoryFindOneByEmail {
         result = repository.findOneByEmail(UserConstants.EMAIL);
 
         // THEN
-        SoftAssertions.assertSoftly(softly -> {
-            softly.assertThat(result)
-                .as("the user without permissions is present")
-                .isPresent();
-            result.ifPresent(actual -> softly.assertThat(actual)
-                .as("the user's permission-free data matches")
-                .usingRecursiveComparison()
-                .ignoringFields("audit", "roles.audit")
-                .isEqualTo(Users.withoutPermissions()));
-        });
+        Assertions.assertThat(result)
+            .as("the user's permission-free data matches")
+            .get()
+            .usingRecursiveComparison()
+            .ignoringFields("audit", "roles.audit")
+            .isEqualTo(Users.withoutPermissions());
     }
 
     @Test
@@ -185,16 +160,12 @@ class ITUserRepositoryFindOneByEmail {
         result = repository.findOneByEmail(UserConstants.EMAIL);
 
         // THEN
-        SoftAssertions.assertSoftly(softly -> {
-            softly.assertThat(result)
-                .as("the user without roles is present")
-                .isPresent();
-            result.ifPresent(actual -> softly.assertThat(actual)
-                .as("the user's role-free data matches")
-                .usingRecursiveComparison()
-                .ignoringFields("audit")
-                .isEqualTo(Users.withoutRoles()));
-        });
+        Assertions.assertThat(result)
+            .as("the user's role-free data matches")
+            .get()
+            .usingRecursiveComparison()
+            .ignoringFields("audit")
+            .isEqualTo(Users.withoutRoles());
     }
 
 }

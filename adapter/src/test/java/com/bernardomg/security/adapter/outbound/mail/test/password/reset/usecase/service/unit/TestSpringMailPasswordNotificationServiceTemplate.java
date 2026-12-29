@@ -1,5 +1,5 @@
 
-package com.bernardomg.security.adapter.outbound.mail.test.password.reset.usecase.service.integration;
+package com.bernardomg.security.adapter.outbound.mail.test.password.reset.usecase.service.unit;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
@@ -7,7 +7,7 @@ import static org.mockito.Mockito.doAnswer;
 import java.util.Locale;
 import java.util.Properties;
 
-import org.assertj.core.api.SoftAssertions;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +26,6 @@ import org.thymeleaf.templatemode.TemplateMode;
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 
 import com.bernardomg.security.adapter.outbound.mail.password.reset.usecase.service.SpringMailPasswordNotificationService;
-import com.bernardomg.security.adapter.test.config.annotation.IntegrationTest;
 import com.bernardomg.security.domain.user.model.NotificationRecipient;
 import com.bernardomg.security.domain.user.model.User;
 import com.bernardomg.security.usecase.password.reset.service.PasswordNotificationService;
@@ -37,9 +36,8 @@ import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
 
 @ExtendWith(MockitoExtension.class)
-@IntegrationTest
-@DisplayName("SpringMailPasswordNotificationService - production template and messages")
-class ITSpringMailPasswordNotificationService {
+@DisplayName("SpringMailPasswordNotificationService - sendPasswordRecoveryMessage")
+class TestSpringMailPasswordNotificationServiceTemplate {
 
     @Mock
     private JavaMailSender              javaMailSender;
@@ -113,7 +111,6 @@ class ITSpringMailPasswordNotificationService {
         final MimeMessage             message;
         final MimeMessagePreparator[] preparators;
         final String                  html;
-        final SoftAssertions          softly;
 
         // GIVEN
         LocaleContextHolder.setLocale(Locale.forLanguageTag(languageTag));
@@ -132,41 +129,35 @@ class ITSpringMailPasswordNotificationService {
         // WHEN
         passwordNotificationService.sendPasswordRecoveryMessage(NotificationRecipient.from(user), token);
 
-        if (preparators[0] != null) {
-            preparators[0].prepare(message);
-            message.saveChanges();
-        }
-
         // THEN
-        softly = new SoftAssertions();
-        softly.assertThat(preparators[0])
+        Assertions.assertThat(preparators[0])
             .as("Email preparator")
             .isNotNull();
 
-        if (preparators[0] != null) {
-            html = htmlBody(message);
+        preparators[0].prepare(message);
+        message.saveChanges();
+        html = htmlBody(message);
 
-            softly.assertThat(message.getFrom())
-                .as("Sender")
-                .extracting(Object::toString)
-                .containsExactly("sender@example.com");
-            softly.assertThat(message.getAllRecipients())
-                .as("Recipients")
-                .extracting(Object::toString)
-                .containsExactly(user.email());
-            softly.assertThat(message.getSubject())
-                .as("Resolved subject")
-                .isNotBlank()
-                .contains("Example App")
-                .doesNotContain("email.password.reset.title", "{0}", "??");
-            softly.assertThat(html)
-                .as("Rendered HTML with resolved messages")
-                .isNotBlank()
-                .contains("https://example.com/password-reset/" + token)
-                .doesNotContain("${url}", "??");
-        }
-
-        softly.assertAll();
+        Assertions.assertThat(message.getFrom())
+            .as("Sender")
+            .extracting(Object::toString)
+            .singleElement()
+            .isEqualTo("sender@example.com");
+        Assertions.assertThat(message.getAllRecipients())
+            .as("Recipients")
+            .extracting(Object::toString)
+            .singleElement()
+            .isEqualTo(user.email());
+        Assertions.assertThat(message.getSubject())
+            .as("Resolved subject")
+            .isNotBlank()
+            .contains("Example App")
+            .doesNotContain("email.password.reset.title", "{0}", "??");
+        Assertions.assertThat(html)
+            .as("Rendered HTML with resolved messages")
+            .isNotBlank()
+            .contains("https://example.com/password-reset/" + token)
+            .doesNotContain("${url}", "??");
     }
 
 }

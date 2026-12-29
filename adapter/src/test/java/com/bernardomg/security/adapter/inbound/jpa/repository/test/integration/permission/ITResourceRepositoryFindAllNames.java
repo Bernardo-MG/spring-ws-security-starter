@@ -14,7 +14,7 @@ import com.bernardomg.security.adapter.test.config.permission.factory.Permission
 import com.bernardomg.security.domain.permission.repository.ResourceRepository;
 
 @IntegrationTest
-@DisplayName("ResourceRepository - find all names")
+@DisplayName("JpaResourceRepository - findAllNames")
 class ITResourceRepositoryFindAllNames {
 
     @Autowired
