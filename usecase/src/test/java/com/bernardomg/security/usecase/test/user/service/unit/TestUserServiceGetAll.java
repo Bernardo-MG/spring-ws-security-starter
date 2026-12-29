@@ -29,7 +29,7 @@ import com.bernardomg.security.usecase.token.UserTokenStore;
 import com.bernardomg.security.usecase.user.service.DefaultUserService;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("DefaultUserService - get all")
+@DisplayName("DefaultUserService - getAll")
 class TestUserServiceGetAll {
 
     @Mock
@@ -76,7 +76,8 @@ class TestUserServiceGetAll {
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
             .as("users")
-            .containsExactly(Users.enabled());
+            .singleElement()
+            .isEqualTo(Users.enabled());
     }
 
     @Test

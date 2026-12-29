@@ -17,7 +17,7 @@ import com.bernardomg.security.adapter.test.config.login.factory.LoginRegisters;
 import com.bernardomg.security.domain.login.model.LoginRegister;
 import com.bernardomg.security.domain.login.repository.LoginRegisterRepository;
 
-@DisplayName("LoginRegisterRepository - find all - pagination")
+@DisplayName("JpaLoginRegisterRepository - findAll")
 @IntegrationTest
 @LoggedInLoginRegister
 class ITLoginRegisterRepositoryFindAllPagination extends PaginationTestSupport<LoginRegister> {
@@ -38,8 +38,8 @@ class ITLoginRegisterRepositoryFindAllPagination extends PaginationTestSupport<L
     }
 
     @Test
-    @DisplayName("When the first page is requested, then all page data is returned")
-    void testGetAll_Page1() {
+    @DisplayName("When the first page is requested, then its data is returned")
+    void testFindAll_Page1() {
         final Page<LoginRegister> logins;
         final Pagination          pagination;
 
@@ -54,8 +54,8 @@ class ITLoginRegisterRepositoryFindAllPagination extends PaginationTestSupport<L
     }
 
     @Test
-    @DisplayName("When the second page is requested, then all page data is returned")
-    void testGetAll_Page2() {
+    @DisplayName("When the second page is requested, then no data is returned")
+    void testFindAll_Page2() {
         final Page<LoginRegister> logins;
         final Pagination          pagination;
         final Sorting             sorting;
@@ -69,7 +69,7 @@ class ITLoginRegisterRepositoryFindAllPagination extends PaginationTestSupport<L
 
         // THEN
         Assertions.assertThat(logins)
-            .as("When the second page is requested, then all page data is returned (logins)")
+            .as("The second page is empty")
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
             .isEmpty();
@@ -77,7 +77,7 @@ class ITLoginRegisterRepositoryFindAllPagination extends PaginationTestSupport<L
 
     @Test
     @DisplayName("When a page is returned, then its metadata matches the request and result")
-    void testReadPaged_PageData() {
+    void testFindAll_PageMetadata() {
         final Page<LoginRegister> logins;
         final Pagination          pagination;
 
@@ -93,7 +93,7 @@ class ITLoginRegisterRepositoryFindAllPagination extends PaginationTestSupport<L
 
     @Test
     @DisplayName("When a page size is requested, then the response contains that many records")
-    void testReadPaged_PageMax() {
+    void testFindAll_PageSize() {
         final Page<LoginRegister> logins;
         final Pagination          pagination;
 

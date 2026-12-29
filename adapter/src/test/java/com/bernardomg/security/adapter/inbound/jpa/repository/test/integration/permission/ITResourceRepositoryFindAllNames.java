@@ -14,7 +14,7 @@ import com.bernardomg.security.adapter.test.config.permission.factory.Permission
 import com.bernardomg.security.domain.permission.repository.ResourceRepository;
 
 @IntegrationTest
-@DisplayName("ResourceRepository - find all names")
+@DisplayName("JpaResourceRepository - findAllNames")
 class ITResourceRepositoryFindAllNames {
 
     @Autowired
@@ -32,7 +32,8 @@ class ITResourceRepositoryFindAllNames {
         // THEN
         Assertions.assertThat(names)
             .as("resource names")
-            .containsOnly(PermissionConstants.DATA);
+            .singleElement()
+            .isEqualTo(PermissionConstants.DATA);
     }
 
     @Test

@@ -24,7 +24,7 @@ import com.bernardomg.security.usecase.test.user.config.factory.UserTokens;
 import com.bernardomg.security.usecase.token.ScopedUserTokenStore;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("ScopedUserTokenStore - create token")
+@DisplayName("ScopedUserTokenStore - createToken")
 class TestScopedUserTokenStoreCreateToken {
 
     private ScopedUserTokenStore store;

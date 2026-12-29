@@ -3,7 +3,6 @@ package com.bernardomg.security.springframework.test.web.jwt.unit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -12,6 +11,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.assertj.core.api.Assertions;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -131,11 +131,10 @@ class TestTokenDetailsTokenAuthenticationParser {
         authentication = parser.parse(Tokens.TOKEN, request);
 
         // THEN
-        assertSoftly(softly -> softly.assertThat(authentication.getPrincipal())
-            .as("When parsing a token without an id, then the principal id is null (authentication get principal)")
-            .isInstanceOfSatisfying(SecurityUserDetails.class, principal -> softly.assertThat(principal.getId())
-                .as("When parsing a token without an id, then the principal id is null (principal get id)")
-                .isNull()));
+        assertThat(authentication.getPrincipal()).as("The principal has no ID")
+            .asInstanceOf(InstanceOfAssertFactories.type(SecurityUserDetails.class))
+            .extracting(SecurityUserDetails::getId)
+            .isNull();
     }
 
     @Test
@@ -222,16 +221,10 @@ class TestTokenDetailsTokenAuthenticationParser {
         authentication = parser.parse(Tokens.TOKEN, request);
 
         // THEN
-        assertSoftly(softly -> softly.assertThat(authentication.getDetails())
-            .as("When parsing a token with request details, then the details are added (authentication get details)")
-            .isInstanceOfSatisfying(WebAuthenticationDetails.class, details -> {
-                softly.assertThat(details.getRemoteAddress())
-                    .as("When parsing a token with request details, then the details are added (details get remote address)")
-                    .isEqualTo("192.0.2.10");
-                softly.assertThat(details.getSessionId())
-                    .as("When parsing a token with request details, then the details are added (details get session id)")
-                    .isNull();
-            }));
+        assertThat(authentication.getDetails()).as("The request address and session ID")
+            .asInstanceOf(InstanceOfAssertFactories.type(WebAuthenticationDetails.class))
+            .extracting(WebAuthenticationDetails::getRemoteAddress, WebAuthenticationDetails::getSessionId)
+            .containsExactly("192.0.2.10", null);
     }
 
     @Test
@@ -251,16 +244,15 @@ class TestTokenDetailsTokenAuthenticationParser {
         authentication = parser.parse(Tokens.TOKEN, request);
 
         // THEN
-        assertSoftly(softly -> softly.assertThat(authentication.getPrincipal())
-            .as("When parsing a token with a valid id, then the id is added to the principal (authentication get principal)")
-            .isInstanceOfSatisfying(SecurityUserDetails.class, principal -> softly.assertThat(principal.getId())
-                .as("When parsing a token with a valid id, then the id is added to the principal (principal get id)")
-                .isEqualTo(UserConstants.ID)));
+        assertThat(authentication.getPrincipal()).as("The principal has the decoded ID")
+            .asInstanceOf(InstanceOfAssertFactories.type(SecurityUserDetails.class))
+            .extracting(SecurityUserDetails::getId)
+            .isEqualTo(UserConstants.ID);
     }
 
     @Test
-    @DisplayName("When parsing a valid token, then all token data is loaded")
-    void testParse_ValidToken() {
+    @DisplayName("When parsing a valid token, then the authentication metadata is returned")
+    void testParse_ValidToken_Authentication() {
         final Authentication authentication;
 
         // GIVEN
@@ -274,31 +266,34 @@ class TestTokenDetailsTokenAuthenticationParser {
         authentication = parser.parse(Tokens.TOKEN, request);
 
         // THEN
-        assertSoftly(softly -> {
-            softly.assertThat(authentication.isAuthenticated())
-                .as("When parsing a valid token, then all token data is loaded (authentication is authenticated)")
-                .isTrue();
-            softly.assertThat(authentication.getCredentials())
-                .as("When parsing a valid token, then all token data is loaded (authentication get credentials)")
-                .isNull();
-            softly.assertThat(authentication.getName())
-                .as("When parsing a valid token, then all token data is loaded (authentication get name)")
-                .isEqualTo(Tokens.SUBJECT);
-            softly.assertThat(authentication.getAuthorities())
-                .as("When parsing a valid token, then all token data is loaded (authentication get authorities)")
-                .isEmpty();
+        assertThat(authentication).as(
+            "The parsed authentication is authenticated and contains the correct name, no credentials and no authorities")
+            .extracting(Authentication::isAuthenticated, Authentication::getCredentials, Authentication::getName,
+                value -> value.getAuthorities()
+                    .isEmpty())
+            .containsExactly(true, null, Tokens.SUBJECT, true);
+    }
 
-            softly.assertThat(authentication.getPrincipal())
-                .as("When parsing a valid token, then all token data is loaded (authentication get principal)")
-                .isInstanceOfSatisfying(UserDetails.class, principal -> {
-                    softly.assertThat(principal.getUsername())
-                        .as("When parsing a valid token, then all token data is loaded (principal get username)")
-                        .isEqualTo(Tokens.SUBJECT);
-                    softly.assertThat(principal.getPassword())
-                        .as("When parsing a valid token, then all token data is loaded (principal get password)")
-                        .isEmpty();
-                });
-        });
+    @Test
+    @DisplayName("When parsing a valid token, then the principal has the decoded username and an empty password")
+    void testParse_ValidToken_Principal() {
+        final Authentication authentication;
+
+        // GIVEN
+        when(tokenDecoder.decode(Tokens.TOKEN)).thenReturn(tokenData);
+        when(tokenData.isExpired()).thenReturn(false);
+        when(tokenData.isBeforeStart()).thenReturn(false);
+        when(tokenData.subject()).thenReturn(Tokens.SUBJECT);
+        when(tokenData.permissions()).thenReturn(Map.of());
+
+        // WHEN
+        authentication = parser.parse(Tokens.TOKEN, request);
+
+        // THEN
+        assertThat(authentication.getPrincipal()).as("The principal has the decoded username and an empty password")
+            .asInstanceOf(InstanceOfAssertFactories.type(UserDetails.class))
+            .extracting(UserDetails::getUsername, UserDetails::getPassword)
+            .containsExactly(Tokens.SUBJECT, "");
     }
 
 }

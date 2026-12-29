@@ -17,7 +17,7 @@ import com.bernardomg.security.domain.user.exception.RevokedTokenException;
 import com.bernardomg.security.domain.user.model.UserToken;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("UserToken - check status")
+@DisplayName("UserToken - checkStatus")
 class TestUserTokenCheckStatus {
 
     @Test

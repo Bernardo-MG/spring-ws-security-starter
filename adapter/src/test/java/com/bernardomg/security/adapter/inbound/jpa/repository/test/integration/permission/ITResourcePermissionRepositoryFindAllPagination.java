@@ -17,7 +17,7 @@ import com.bernardomg.security.adapter.test.config.permission.factory.ResourcePe
 import com.bernardomg.security.domain.permission.model.ResourcePermission;
 import com.bernardomg.security.domain.permission.repository.ResourcePermissionRepository;
 
-@DisplayName("ResourcePermissionRepository - find all - pagination")
+@DisplayName("JpaResourcePermissionRepository - findAll")
 @IntegrationTest
 @SinglePermission
 class ITResourcePermissionRepositoryFindAllPagination extends PaginationTestSupport<ResourcePermission> {
@@ -38,7 +38,7 @@ class ITResourcePermissionRepositoryFindAllPagination extends PaginationTestSupp
     }
 
     @Test
-    @DisplayName("When the first page is requested, then all page data is returned")
+    @DisplayName("When the first page is requested, then its data is returned")
     void testFindAll_Page1_Data() {
         final Page<ResourcePermission> permissions;
         final Pagination               pagination;
@@ -54,7 +54,7 @@ class ITResourcePermissionRepositoryFindAllPagination extends PaginationTestSupp
     }
 
     @Test
-    @DisplayName("When the second page is requested, then all page data is returned")
+    @DisplayName("When the second page is requested, then no data is returned")
     void testFindAll_Page2_Data() {
         final Page<ResourcePermission> permissions;
         final Pagination               pagination;
@@ -69,7 +69,7 @@ class ITResourcePermissionRepositoryFindAllPagination extends PaginationTestSupp
 
         // THEN
         Assertions.assertThat(permissions)
-            .as("When the second page is requested, then all page data is returned (permissions)")
+            .as("The second page is empty")
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
             .isEmpty();
@@ -77,7 +77,7 @@ class ITResourcePermissionRepositoryFindAllPagination extends PaginationTestSupp
 
     @Test
     @DisplayName("When a page is returned, then its metadata matches the request and result")
-    void testReadPaged_PageData() {
+    void testFindAll_PageMetadata() {
         final Page<ResourcePermission> permissions;
         final Pagination               pagination;
 
@@ -93,7 +93,7 @@ class ITResourcePermissionRepositoryFindAllPagination extends PaginationTestSupp
 
     @Test
     @DisplayName("When a page size is requested, then the response contains that many records")
-    void testReadPaged_PageMax() {
+    void testFindAll_PageSize() {
         final Page<ResourcePermission> permissions;
         final Pagination               pagination;
 

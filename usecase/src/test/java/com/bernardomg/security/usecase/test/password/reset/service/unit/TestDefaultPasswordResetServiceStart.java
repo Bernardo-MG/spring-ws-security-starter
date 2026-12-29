@@ -36,7 +36,7 @@ import com.bernardomg.validation.domain.model.FieldFailure;
 import com.bernardomg.validation.test.assertion.ValidationAssertions;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("DefaultPasswordResetService - start password reset")
+@DisplayName("DefaultPasswordResetService - startPasswordReset")
 class TestDefaultPasswordResetServiceStart {
 
     @Mock

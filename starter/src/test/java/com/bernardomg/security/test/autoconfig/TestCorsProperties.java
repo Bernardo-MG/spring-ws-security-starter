@@ -1,7 +1,9 @@
 
 package com.bernardomg.security.test.autoconfig;
 
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,35 +29,9 @@ final class TestCorsProperties {
         // WHEN
         contextRunner.run(context -> {
             // THEN
-            assertSoftly(softly -> {
-                softly.assertThat(context.getStartupFailure())
-                    .as("When no properties are provided, then the defaults are applied (context get startup failure)")
-                    .isNull();
-                if (context.getStartupFailure() == null) {
-                    final CorsProperties properties;
-
-                    properties = context.getBean(CorsProperties.class);
-                    softly.assertThat(properties.pattern())
-                        .as("pattern")
-                        .isEqualTo("/**");
-
-                    softly.assertThat(properties.allowedHeaders())
-                        .as("allowed headers")
-                        .containsExactly("Authorization", "Content-Type");
-
-                    softly.assertThat(properties.allowedMethods())
-                        .as("allowed methods")
-                        .containsExactly("GET");
-
-                    softly.assertThat(properties.allowedOrigins())
-                        .as("allowed origins")
-                        .isEmpty();
-
-                    softly.assertThat(properties.exposedHeaders())
-                        .as("exposed headers")
-                        .isEmpty();
-                }
-            });
+            assertThat(context.getBean(CorsProperties.class)).as("The bound CORS configuration")
+                .isEqualTo(new CorsProperties("/**", List.of("Authorization", "Content-Type"), List.of("GET"),
+                    List.of(), List.of()));
         });
     }
 
@@ -73,35 +49,9 @@ final class TestCorsProperties {
         // WHEN
         configuredRunner.run(context -> {
             // THEN
-            assertSoftly(softly -> {
-                softly.assertThat(context.getStartupFailure())
-                    .as("When properties are provided, then they are bound (context get startup failure)")
-                    .isNull();
-                if (context.getStartupFailure() == null) {
-                    final CorsProperties properties;
-
-                    properties = context.getBean(CorsProperties.class);
-                    softly.assertThat(properties.pattern())
-                        .as("pattern")
-                        .isEqualTo("/api/**");
-
-                    softly.assertThat(properties.allowedOrigins())
-                        .as("allowed origins")
-                        .containsExactly("https://example.com");
-
-                    softly.assertThat(properties.allowedMethods())
-                        .as("allowed methods")
-                        .containsExactly("GET", "POST");
-
-                    softly.assertThat(properties.allowedHeaders())
-                        .as("allowed headers")
-                        .containsExactly("Authorization", "Content-Type", "X-Test");
-
-                    softly.assertThat(properties.exposedHeaders())
-                        .as("exposed headers")
-                        .containsExactly("X-Request-Id");
-                }
-            });
+            assertThat(context.getBean(CorsProperties.class)).as("The bound CORS configuration")
+                .isEqualTo(new CorsProperties("/api/**", List.of("Authorization", "Content-Type", "X-Test"),
+                    List.of("GET", "POST"), List.of("https://example.com"), List.of("X-Request-Id")));
         });
     }
 

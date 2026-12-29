@@ -1,6 +1,7 @@
 
 package com.bernardomg.security.test.autoconfig;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import javax.crypto.SecretKey;
@@ -23,66 +24,62 @@ final class TestJwtAutoConfiguration {
 
     @Test
     @DisplayName("When auto-configuration uses default settings, then the default beans are created")
-    void test_DefaultBeans() {
+    void testConfigure_DefaultBeans() {
+        final ApplicationContextRunner configuredRunner;
+
         // GIVEN
-        contextRunner.withPropertyValues("security.jwt.secret=" + JwtConstants.SECRET)
-            // WHEN
-            .run(context -> {
-                // THEN
-                assertSoftly(softly -> {
-                    softly.assertThat(context.getStartupFailure())
-                        .as("When auto-configuration uses default settings, then the default beans are created (context get startup failure)")
-                        .isNull();
-                    if (context.getStartupFailure() == null) {
-                        softly.assertThat(context.getBeansOfType(SecretKey.class))
-                            .as("SecretKey beans")
-                            .containsOnlyKeys("jwtSecretKey");
+        configuredRunner = contextRunner.withPropertyValues("security.jwt.secret=" + JwtConstants.SECRET);
 
-                        softly.assertThat(context.getBeansOfType(TokenDecoder.class))
-                            .as("TokenDecoder beans")
-                            .containsOnlyKeys("jwtTokenDecoder");
-
-                        softly.assertThat(context.getBeansOfType(TokenEncoder.class))
-                            .as("TokenEncoder beans")
-                            .containsOnlyKeys("jwtTokenEncoder");
-                    }
-                });
-            });
-    }
-
-    @Test
-    @DisplayName("When the secret is missing, then application startup fails")
-    void test_SecretIsMissing() {
         // WHEN
-        contextRunner.run(context -> {
+        configuredRunner.run(context -> {
             // THEN
             assertSoftly(softly -> {
                 softly.assertThat(context.getStartupFailure())
-                    .as("startup failure")
-                    .isNotNull();
+                    .as("The application context starts successfully")
+                    .isNull();
+                if (context.getStartupFailure() == null) {
+                    softly.assertThat(context.getBeansOfType(SecretKey.class))
+                        .as("SecretKey beans")
+                        .containsOnlyKeys("jwtSecretKey");
 
-                softly.assertThat(context.getStartupFailure())
-                    .as("startup failure message")
-                    .hasMessageContaining("security.jwt");
+                    softly.assertThat(context.getBeansOfType(TokenDecoder.class))
+                        .as("TokenDecoder beans")
+                        .containsOnlyKeys("jwtTokenDecoder");
+
+                    softly.assertThat(context.getBeansOfType(TokenEncoder.class))
+                        .as("TokenEncoder beans")
+                        .containsOnlyKeys("jwtTokenEncoder");
+                }
             });
         });
     }
 
     @Test
+    @DisplayName("When the secret is missing, then application startup fails")
+    void testConfigure_SecretIsMissing() {
+        // WHEN
+        contextRunner.run(context -> {
+            // THEN
+            assertThat(context.getStartupFailure()).as("The startup failure identifies the missing JWT secret")
+                .hasMessageContaining("security.jwt");
+        });
+    }
+
+    @Test
     @DisplayName("When the secret is too short, then application startup fails")
-    void test_SecretIsTooShort() {
+    void testConfigure_SecretIsTooShort() {
+        final ApplicationContextRunner configuredRunner;
+
         // GIVEN
-        contextRunner.withPropertyValues("security.jwt.secret=" + JwtConstants.SECRET)
-            .withPropertyValues("security.jwt.secret=short")
-            // WHEN
-            .run(context -> {
-                // THEN
-                assertSoftly(softly -> {
-                    softly.assertThat(context.getStartupFailure())
-                        .as("startup failure")
-                        .isNotNull();
-                });
-            });
+        configuredRunner = contextRunner.withPropertyValues("security.jwt.secret=" + JwtConstants.SECRET)
+            .withPropertyValues("security.jwt.secret=short");
+
+        // WHEN
+        configuredRunner.run(context -> {
+            // THEN
+            assertThat(context.getStartupFailure()).as("startup failure")
+                .isNotNull();
+        });
     }
 
 }

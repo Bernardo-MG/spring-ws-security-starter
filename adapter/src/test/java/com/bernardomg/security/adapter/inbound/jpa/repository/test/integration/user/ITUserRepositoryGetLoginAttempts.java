@@ -13,7 +13,7 @@ import com.bernardomg.security.adapter.test.config.user.factory.UserConstants;
 import com.bernardomg.security.domain.user.repository.UserRepository;
 
 @IntegrationTest
-@DisplayName("UserRepository - get login attempts")
+@DisplayName("JpaUserRepository - findLoginAttempts")
 class ITUserRepositoryGetLoginAttempts {
 
     @Autowired

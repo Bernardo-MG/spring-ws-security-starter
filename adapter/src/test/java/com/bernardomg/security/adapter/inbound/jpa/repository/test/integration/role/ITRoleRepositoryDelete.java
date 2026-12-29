@@ -17,7 +17,7 @@ import com.bernardomg.security.adapter.test.config.user.annotation.EnabledUserWi
 import com.bernardomg.security.domain.role.repository.RoleRepository;
 
 @IntegrationTest
-@DisplayName("RoleRepository - delete")
+@DisplayName("JpaRoleRepository - delete")
 class ITRoleRepositoryDelete {
 
     @Autowired

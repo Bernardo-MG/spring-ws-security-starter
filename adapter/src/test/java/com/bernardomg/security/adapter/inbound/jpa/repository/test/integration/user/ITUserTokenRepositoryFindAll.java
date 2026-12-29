@@ -20,7 +20,7 @@ import com.bernardomg.security.domain.user.model.UserToken;
 import com.bernardomg.security.domain.user.repository.UserTokenRepository;
 
 @IntegrationTest
-@DisplayName("UserTokenRepository - find all")
+@DisplayName("JpaUserTokenRepository - findAll")
 class ITUserTokenRepositoryFindAll {
 
     @Autowired
@@ -45,7 +45,8 @@ class ITUserTokenRepositoryFindAll {
         // THEN
         Assertions.assertThat(tokens.content())
             .as("tokens")
-            .containsExactly(UserTokens.valid());
+            .singleElement()
+            .isEqualTo(UserTokens.valid());
     }
 
     @Test
@@ -67,7 +68,8 @@ class ITUserTokenRepositoryFindAll {
         // THEN
         Assertions.assertThat(tokens.content())
             .as("tokens")
-            .containsExactly(UserTokens.consumed());
+            .singleElement()
+            .isEqualTo(UserTokens.consumed());
     }
 
     @Test
@@ -89,7 +91,8 @@ class ITUserTokenRepositoryFindAll {
         // THEN
         Assertions.assertThat(tokens.content())
             .as("tokens")
-            .containsExactly(UserTokens.expired());
+            .singleElement()
+            .isEqualTo(UserTokens.expired());
     }
 
     @Test
@@ -131,7 +134,8 @@ class ITUserTokenRepositoryFindAll {
         // THEN
         Assertions.assertThat(tokens.content())
             .as("tokens")
-            .containsExactly(UserTokens.revoked());
+            .singleElement()
+            .isEqualTo(UserTokens.revoked());
     }
 
 }

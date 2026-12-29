@@ -15,7 +15,7 @@ import com.bernardomg.security.adapter.test.config.role.factory.RoleConstants;
 import com.bernardomg.security.domain.role.repository.RoleRepository;
 
 @IntegrationTest
-@DisplayName("RoleRepository - is linked to user")
+@DisplayName("JpaRoleRepository - isLinkedToUser")
 class ITRoleRepositoryIsLinkedToUser {
 
     @Autowired

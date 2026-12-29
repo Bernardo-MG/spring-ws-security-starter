@@ -3,7 +3,6 @@ package com.bernardomg.security.adapter.inbound.jpa.repository.test.integration.
 
 import org.assertj.core.api.Assertions;
 import org.assertj.core.api.InstanceOfAssertFactories;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,10 +19,9 @@ import com.bernardomg.security.domain.user.filter.UserFilter;
 import com.bernardomg.security.domain.user.model.User;
 import com.bernardomg.security.domain.user.repository.UserRepository;
 
-@DisplayName("UserRepository - find all paginated")
+@DisplayName("JpaUserRepository - findAll")
 @IntegrationTest
 @EnabledUserWithRole
-@Disabled("Comparison fails due to audit")
 class ITUserRepositoryFindAllPagination extends PaginationTestSupport<User> {
 
     @Autowired
@@ -42,8 +40,8 @@ class ITUserRepositoryFindAllPagination extends PaginationTestSupport<User> {
     }
 
     @Test
-    @DisplayName("When the first page is requested, then all page data is returned")
-    void testGetAll_Page1_Data() {
+    @DisplayName("When the first page is requested, then its data is returned")
+    void testFindAll_Page1_Data() {
         final Page<User> users;
         final Pagination pagination;
 
@@ -54,12 +52,12 @@ class ITUserRepositoryFindAllPagination extends PaginationTestSupport<User> {
         users = read(pagination);
 
         // THEN
-        assertPageContents(users, Users.enabled());
+        assertPageContents(users, Users.enabled(), "audit", "roles.audit");
     }
 
     @Test
-    @DisplayName("When the second page is requested, then all page data is returned")
-    void testGetAll_Page2_Data() {
+    @DisplayName("When the second page is requested, then no data is returned")
+    void testFindAll_Page2_Data() {
         final UserFilter sample;
         final Page<User> users;
         final Pagination pagination;
@@ -76,7 +74,7 @@ class ITUserRepositoryFindAllPagination extends PaginationTestSupport<User> {
 
         // THEN
         Assertions.assertThat(users)
-            .as("When the second page is requested, then all page data is returned (users)")
+            .as("The second page is empty")
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
             .isEmpty();
@@ -84,7 +82,7 @@ class ITUserRepositoryFindAllPagination extends PaginationTestSupport<User> {
 
     @Test
     @DisplayName("When a page is returned, then its metadata matches the request and result")
-    void testReadPaged_PageData() {
+    void testFindAll_PageMetadata() {
         final Page<User> users;
         final Pagination pagination;
 
@@ -100,7 +98,7 @@ class ITUserRepositoryFindAllPagination extends PaginationTestSupport<User> {
 
     @Test
     @DisplayName("When a page size is requested, then the response contains that many records")
-    void testReadPaged_PageMax() {
+    void testFindAll_PageSize() {
         final Page<User> users;
         final Pagination pagination;
 

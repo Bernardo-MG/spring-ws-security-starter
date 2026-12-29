@@ -20,7 +20,7 @@ import com.bernardomg.security.domain.login.model.LoginRegister;
 import com.bernardomg.security.domain.login.repository.LoginRegisterRepository;
 
 @IntegrationTest
-@DisplayName("LoginRegisterRepository - save")
+@DisplayName("JpaLoginRegisterRepository - save")
 class ITLoginRegisterRepositorySave {
 
     @Autowired
@@ -47,8 +47,10 @@ class ITLoginRegisterRepositorySave {
 
         Assertions.assertThat(registers)
             .as("login registers")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id")
-            .containsExactly(LoginRegisterEntities.notLoggedIn());
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id")
+            .isEqualTo(LoginRegisterEntities.notLoggedIn());
     }
 
     @Test
@@ -87,8 +89,10 @@ class ITLoginRegisterRepositorySave {
 
         Assertions.assertThat(registers)
             .as("login registers")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id")
-            .containsExactly(LoginRegisterEntities.loggedIn());
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id")
+            .isEqualTo(LoginRegisterEntities.loggedIn());
     }
 
     @Test
@@ -150,8 +154,10 @@ class ITLoginRegisterRepositorySave {
 
         Assertions.assertThat(registers)
             .as("login registers")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id")
-            .containsExactly(LoginRegisterEntities.notLoggedIn());
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("id")
+            .isEqualTo(LoginRegisterEntities.notLoggedIn());
     }
 
     @Test

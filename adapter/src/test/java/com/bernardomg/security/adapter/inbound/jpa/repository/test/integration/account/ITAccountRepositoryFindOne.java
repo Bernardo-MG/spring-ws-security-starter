@@ -17,7 +17,7 @@ import com.bernardomg.security.domain.account.model.Account;
 import com.bernardomg.security.domain.account.repository.AccountRepository;
 
 @IntegrationTest
-@DisplayName("AccountRepository - find one")
+@DisplayName("JpaUserAccountRepository - findOne")
 class ITAccountRepositoryFindOne {
 
     @Autowired
@@ -25,7 +25,7 @@ class ITAccountRepositoryFindOne {
 
     @Test
     @DisplayName("When there is no data, then nothing is returned")
-    void testGetAll_Empty() {
+    void testFindOne_Empty() {
         final Optional<Account> account;
 
         // WHEN
@@ -40,7 +40,7 @@ class ITAccountRepositoryFindOne {
     @Test
     @DisplayName("When the user has no role, then the account is returned")
     @EnabledUserWithoutRole
-    void testGetAll_NoRole() {
+    void testFindOne_NoRole() {
         final Optional<Account> account;
 
         // WHEN
@@ -55,7 +55,7 @@ class ITAccountRepositoryFindOne {
     @Test
     @DisplayName("When the user has a role and permissions, then the account is returned")
     @EnabledUserWithRole
-    void testGetAll_RoleAndPermissions() {
+    void testFindOne_RoleAndPermissions() {
         final Optional<Account> account;
 
         // WHEN

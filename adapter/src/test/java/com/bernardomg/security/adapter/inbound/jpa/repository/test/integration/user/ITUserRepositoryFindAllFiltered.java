@@ -18,7 +18,7 @@ import com.bernardomg.security.domain.user.model.User;
 import com.bernardomg.security.domain.user.repository.UserRepository;
 
 @IntegrationTest
-@DisplayName("UserRepository - find all filtered")
+@DisplayName("JpaUserRepository - findAll")
 class ITUserRepositoryFindAllFiltered {
 
     @Autowired
@@ -47,7 +47,7 @@ class ITUserRepositoryFindAllFiltered {
             .as("When filtering by name, then matching users are returned (result)")
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
-            .hasSize(1);
+            .singleElement();
     }
 
     @Test
@@ -99,7 +99,7 @@ class ITUserRepositoryFindAllFiltered {
             .as("When filtering by username, then matching users are returned (result)")
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
-            .hasSize(1);
+            .singleElement();
     }
 
     @Test

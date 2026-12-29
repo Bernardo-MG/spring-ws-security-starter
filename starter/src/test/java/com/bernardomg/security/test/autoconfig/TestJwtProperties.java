@@ -1,7 +1,7 @@
 
 package com.bernardomg.security.test.autoconfig;
 
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
 
@@ -29,29 +29,17 @@ final class TestJwtProperties {
     @Test
     @DisplayName("When properties are provided, then they are bound")
     void testProperties_BindsJwtProperties() {
+        final ApplicationContextRunner configuredRunner;
+
         // GIVEN
-        contextRunner.withPropertyValues("security.jwt.validity=30m")
-            // WHEN
-            .run(context -> {
-                // THEN
-                assertSoftly(softly -> {
-                    softly.assertThat(context.getStartupFailure())
-                        .as("When properties are provided, then they are bound (context get startup failure)")
-                        .isNull();
-                    if (context.getStartupFailure() == null) {
-                        final JwtProperties properties;
+        configuredRunner = contextRunner.withPropertyValues("security.jwt.validity=30m");
 
-                        properties = context.getBean(JwtProperties.class);
-                        softly.assertThat(properties.secret())
-                            .as("JWT secret")
-                            .isEqualTo(JwtConstants.SECRET);
-
-                        softly.assertThat(properties.validity())
-                            .as("JWT validity")
-                            .isEqualTo(Duration.ofMinutes(30));
-                    }
-                });
-            });
+        // WHEN
+        configuredRunner.run(context -> {
+            // THEN
+            assertThat(context.getBean(JwtProperties.class)).as("The bound JWT configuration")
+                .isEqualTo(new JwtProperties(JwtConstants.SECRET, Duration.ofMinutes(30)));
+        });
     }
 
     @Test
@@ -60,23 +48,8 @@ final class TestJwtProperties {
         // WHEN
         contextRunner.run(context -> {
             // THEN
-            assertSoftly(softly -> {
-                softly.assertThat(context.getStartupFailure())
-                    .as("When validity is missing, then the default value is used (context get startup failure)")
-                    .isNull();
-                if (context.getStartupFailure() == null) {
-                    final JwtProperties properties;
-
-                    properties = context.getBean(JwtProperties.class);
-                    softly.assertThat(properties.secret())
-                        .as("JWT secret")
-                        .isEqualTo(JwtConstants.SECRET);
-
-                    softly.assertThat(properties.validity())
-                        .as("default JWT validity")
-                        .isEqualTo(Duration.ofHours(1));
-                }
-            });
+            assertThat(context.getBean(JwtProperties.class)).as("The bound JWT configuration")
+                .isEqualTo(new JwtProperties(JwtConstants.SECRET, Duration.ofHours(1)));
         });
     }
 

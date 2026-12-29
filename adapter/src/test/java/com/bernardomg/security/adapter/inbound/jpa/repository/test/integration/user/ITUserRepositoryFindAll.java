@@ -21,7 +21,7 @@ import com.bernardomg.security.domain.user.model.User;
 import com.bernardomg.security.domain.user.repository.UserRepository;
 
 @IntegrationTest
-@DisplayName("UserRepository - find all")
+@DisplayName("JpaUserRepository - findAll")
 class ITUserRepositoryFindAll {
 
     @Autowired
@@ -50,8 +50,10 @@ class ITUserRepositoryFindAll {
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
             .as("users")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("audit", "roles.audit")
-            .containsExactly(Users.enabled());
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("audit", "roles.audit")
+            .isEqualTo(Users.enabled());
     }
 
     @Test
@@ -102,8 +104,10 @@ class ITUserRepositoryFindAll {
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
             .as("users")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("audit", "roles.audit")
-            .containsExactly(Users.withoutPermissions());
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("audit", "roles.audit")
+            .isEqualTo(Users.withoutPermissions());
     }
 
     @Test
@@ -129,8 +133,10 @@ class ITUserRepositoryFindAll {
             .extracting(Page::content)
             .asInstanceOf(InstanceOfAssertFactories.LIST)
             .as("users")
-            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("audit")
-            .containsExactly(Users.withoutRoles());
+            .singleElement()
+            .usingRecursiveComparison()
+            .ignoringFields("audit")
+            .isEqualTo(Users.withoutRoles());
     }
 
 }
