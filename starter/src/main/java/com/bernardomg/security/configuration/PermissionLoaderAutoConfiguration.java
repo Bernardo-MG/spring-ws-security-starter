@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -36,7 +37,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
 
 import com.bernardomg.security.adapter.inbound.spring.initializer.loader.SpringResourcePermissionConfigLoader;
-import com.bernardomg.security.adapter.inbound.startup.PermissionsStartupLoader;
 import com.bernardomg.security.domain.permission.repository.ActionRepository;
 import com.bernardomg.security.domain.permission.repository.ResourcePermissionRepository;
 import com.bernardomg.security.domain.permission.repository.ResourceRepository;
@@ -67,8 +67,6 @@ public class PermissionLoaderAutoConfiguration {
         final PermissionConfigLoader permissionConfigLoader;
         final List<Resource>         permissionFiles;
 
-        // TODO: load on application ready
-
         permissionFiles = new ArrayList<>();
         permissionFiles.add(permissionsFile);
         if (!permissionsFile.exists()) {
@@ -86,9 +84,9 @@ public class PermissionLoaderAutoConfiguration {
             permissionConfigLoader);
     }
 
-    @Bean(name = "permissionsStartupLoader", initMethod = "load")
-    public PermissionsStartupLoader permissionsStartupLoader(final PermissionsLoaderService service) {
-        return new PermissionsStartupLoader(service);
+    @Bean(name = "permissionsStartupLoader")
+    public ApplicationRunner permissionsStartupLoader(final PermissionsLoaderService service) {
+        return arguments -> service.load();
     }
 
 }
