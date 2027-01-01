@@ -1,19 +1,28 @@
 
-package com.bernardomg.security.adapter.inbound.jpa.repository.test.unit.audit;
+package com.bernardomg.security.adapter.inbound.jpa.model.test.unit.audit;
+
+import java.time.Instant;
 
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.bernardomg.security.adapter.inbound.jpa.model.audit.AuditMetadata;
+import com.bernardomg.security.adapter.inbound.jpa.model.audit.AuditMetadataMapper;
 import com.bernardomg.security.adapter.inbound.jpa.model.audit.AuditUserEntity;
-import com.bernardomg.security.adapter.inbound.jpa.repository.audit.AuditMetadataMapper;
-import com.bernardomg.security.adapter.test.config.audit.factory.Audits;
-import com.bernardomg.security.adapter.test.config.user.factory.UserConstants;
 import com.bernardomg.security.domain.audit.model.AuditDetails;
+import com.bernardomg.security.domain.audit.model.AuditDetails.AuditUser;
 
 @DisplayName("AuditMetadataMapper - toDomain")
 class TestAuditMetadataMapperToDomain {
+
+    private static final Instant   CREATED_AT = Instant.parse("2020-02-01T00:00:00Z");
+
+    private static final AuditUser CREATOR    = new AuditUser("mail2@somewhere.com", "user2", "abc");
+
+    private static final Instant   UPDATED_AT = Instant.parse("2021-02-01T00:00:00Z");
+
+    private static final AuditUser UPDATER    = new AuditUser("mail@somewhere.com", "username", "name");
 
     @Test
     @DisplayName("When audit metadata contains timestamps and authors, then all audit details are returned")
@@ -25,19 +34,19 @@ class TestAuditMetadataMapperToDomain {
 
         // GIVEN
         creator = new AuditUserEntity();
-        creator.setEmail(UserConstants.ALTERNATIVE_EMAIL);
-        creator.setUsername(UserConstants.ALTERNATIVE_USERNAME);
-        creator.setName(UserConstants.ALTERNATIVE_NAME);
+        creator.setEmail(CREATOR.email());
+        creator.setUsername(CREATOR.username());
+        creator.setName(CREATOR.name());
 
         updater = new AuditUserEntity();
-        updater.setEmail(UserConstants.EMAIL);
-        updater.setUsername(UserConstants.USERNAME);
-        updater.setName(UserConstants.NAME);
+        updater.setEmail(UPDATER.email());
+        updater.setUsername(UPDATER.username());
+        updater.setName(UPDATER.name());
 
         metadata = new AuditMetadata();
-        metadata.setCreatedAt(Audits.CREATED_AT);
+        metadata.setCreatedAt(CREATED_AT);
         metadata.setCreatedBy(creator);
-        metadata.setUpdatedAt(Audits.UPDATED_AT);
+        metadata.setUpdatedAt(UPDATED_AT);
         metadata.setUpdatedBy(updater);
 
         // WHEN
@@ -46,7 +55,7 @@ class TestAuditMetadataMapperToDomain {
         // THEN
         Assertions.assertThat(details)
             .as("Both timestamps and both authors are mapped")
-            .isEqualTo(Audits.complete());
+            .isEqualTo(new AuditDetails(CREATED_AT, CREATOR, UPDATED_AT, UPDATER));
     }
 
     @Test

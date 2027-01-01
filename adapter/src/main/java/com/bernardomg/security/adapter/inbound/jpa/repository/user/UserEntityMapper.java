@@ -29,9 +29,9 @@ import java.util.Collection;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+import com.bernardomg.security.adapter.inbound.jpa.model.audit.AuditMetadataMapper;
 import com.bernardomg.security.adapter.inbound.jpa.model.role.RoleEntity;
 import com.bernardomg.security.adapter.inbound.jpa.model.user.UserEntity;
-import com.bernardomg.security.adapter.inbound.jpa.repository.audit.AuditMetadataMapper;
 import com.bernardomg.security.adapter.inbound.jpa.repository.permission.ResourcePermissionEntityMapper;
 import com.bernardomg.security.adapter.inbound.jpa.repository.role.RoleEntityMapper;
 import com.bernardomg.security.domain.audit.model.AuditDetails;

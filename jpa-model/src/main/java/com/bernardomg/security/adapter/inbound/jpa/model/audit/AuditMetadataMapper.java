@@ -1,8 +1,6 @@
 
-package com.bernardomg.security.adapter.inbound.jpa.repository.audit;
+package com.bernardomg.security.adapter.inbound.jpa.model.audit;
 
-import com.bernardomg.security.adapter.inbound.jpa.model.audit.AuditMetadata;
-import com.bernardomg.security.adapter.inbound.jpa.model.audit.AuditUserEntity;
 import com.bernardomg.security.domain.audit.model.AuditDetails;
 import com.bernardomg.security.domain.audit.model.AuditDetails.AuditUser;
 
