@@ -48,6 +48,14 @@
          <artifactId>security-model</artifactId>
       </dependency>
       <!-- ============================================== -->
+      <!-- ================ FRAMEWORK =================== -->
+      <!-- ============================================== -->
+      <dependency>
+         <!-- Audit -->
+         <groupId>com.bernardomg.framework</groupId>
+         <artifactId>spring-jpa-audit</artifactId>
+      </dependency>
+      <!-- ============================================== -->
       <!-- ============== JPA DEPENDENCIES ============== -->
       <!-- ============================================== -->
       <dependency>

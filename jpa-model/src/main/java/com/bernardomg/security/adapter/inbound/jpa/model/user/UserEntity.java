@@ -30,7 +30,7 @@ import java.util.Objects;
 
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
-import com.bernardomg.security.adapter.inbound.jpa.model.audit.AuditMetadata;
+import com.bernardomg.security.adapter.inbound.jpa.model.audit.SecurityAuditMetadata;
 import com.bernardomg.security.adapter.inbound.jpa.model.role.RoleEntity;
 
 import jakarta.persistence.Column;
@@ -64,7 +64,7 @@ public class UserEntity implements Serializable {
     private static final long      serialVersionUID = 4807136960800402795L;
 
     @Embedded
-    private AuditMetadata          audit            = new AuditMetadata();
+    private SecurityAuditMetadata  audit            = new SecurityAuditMetadata();
 
     /**
      * User email.
@@ -148,7 +148,7 @@ public class UserEntity implements Serializable {
         return Objects.equals(id, other.id);
     }
 
-    public AuditMetadata getAudit() {
+    public SecurityAuditMetadata getAudit() {
         return audit;
     }
 
@@ -201,7 +201,7 @@ public class UserEntity implements Serializable {
         return Objects.hash(id);
     }
 
-    public void setAudit(final AuditMetadata audit) {
+    public void setAudit(final SecurityAuditMetadata audit) {
         this.audit = audit;
     }
 

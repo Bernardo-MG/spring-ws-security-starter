@@ -5,12 +5,12 @@ import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.bernardomg.framework.audit.domain.model.AuditDetails;
 import com.bernardomg.security.adapter.outbound.rest.audit.model.AuditDtoMapper;
 import com.bernardomg.security.adapter.outbound.rest.user.dto.AuditDetailsDto;
 import com.bernardomg.security.adapter.outbound.rest.user.dto.AuditUserDto;
 import com.bernardomg.security.adapter.test.config.audit.factory.Audits;
 import com.bernardomg.security.adapter.test.config.user.factory.UserConstants;
-import com.bernardomg.security.domain.audit.model.AuditDetails;
 
 @DisplayName("AuditDtoMapper - toDto")
 class TestAuditDtoMapperToDto {

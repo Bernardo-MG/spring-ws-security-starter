@@ -188,6 +188,7 @@
       <!-- =========== DEPENDENCIES VERSIONS ============ -->
       <!-- ============================================== -->
       <archunit.version>1.5.1</archunit.version>
+      <bernardomg.framework.audit.version>1.0.0</bernardomg.framework.audit.version>
       <bernardomg.framework.event.version>1.0.3</bernardomg.framework.event.version>
       <bernardomg.framework.jwt.version>1.0.2</bernardomg.framework.jwt.version>
       <bernardomg.framework.pagination.version>1.0.2</bernardomg.framework.pagination.version>
@@ -317,6 +318,12 @@
             <groupId>com.bernardomg.framework</groupId>
             <artifactId>ws-response</artifactId>
             <version>${bernardomg.framework.ws.response.version}</version>
+         </dependency>
+         <dependency>
+            <!-- Audit -->
+            <groupId>com.bernardomg.framework</groupId>
+            <artifactId>spring-jpa-audit</artifactId>
+            <version>${bernardomg.framework.audit.version}</version>
          </dependency>
          <!-- ============================================== -->
          <!-- ================== OPENAPI =================== -->

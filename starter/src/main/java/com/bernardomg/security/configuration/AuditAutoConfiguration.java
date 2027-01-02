@@ -30,7 +30,7 @@ import org.springframework.data.domain.AuditorAware;
 import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 import org.springframework.security.authentication.AuthenticationTrustResolver;
 
-import com.bernardomg.security.springframework.audit.SecurityUserDetailsAuditorAware;
+import com.bernardomg.framework.audit.springframework.SpringSecurityAuditorAware;
 
 /**
  * Audit configuration.
@@ -48,7 +48,7 @@ public class AuditAutoConfiguration {
 
     @Bean("auditorAware")
     public AuditorAware<Long> getAuditorAware(final AuthenticationTrustResolver trustResolver) {
-        return new SecurityUserDetailsAuditorAware(trustResolver);
+        return new SpringSecurityAuditorAware(trustResolver);
     }
 
 }

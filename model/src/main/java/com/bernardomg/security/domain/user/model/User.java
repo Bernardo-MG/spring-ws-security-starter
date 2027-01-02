@@ -31,7 +31,7 @@ import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.bernardomg.security.domain.audit.model.AuditDetails;
+import com.bernardomg.framework.audit.domain.model.AuditDetails;
 import com.bernardomg.security.domain.permission.model.ResourcePermission;
 import com.bernardomg.security.domain.role.model.Role;
 import com.bernardomg.security.domain.user.exception.EnabledUserException;

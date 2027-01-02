@@ -48,6 +48,11 @@
          <groupId>com.bernardomg.framework</groupId>
          <artifactId>event</artifactId>
       </dependency>
+      <dependency>
+         <!-- Audit -->
+         <groupId>com.bernardomg.framework</groupId>
+         <artifactId>spring-jpa-audit</artifactId>
+      </dependency>
       <!-- ============================================== -->
       <!-- ============== APACHE COMMONS ================ -->
       <!-- ============================================== -->

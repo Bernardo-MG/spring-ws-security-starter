@@ -30,7 +30,7 @@ import java.util.Objects;
 
 import org.apache.commons.lang3.StringUtils;
 
-import com.bernardomg.security.domain.audit.model.AuditDetails;
+import com.bernardomg.framework.audit.domain.model.AuditDetails;
 import com.bernardomg.security.domain.permission.model.ResourcePermission;
 
 /**

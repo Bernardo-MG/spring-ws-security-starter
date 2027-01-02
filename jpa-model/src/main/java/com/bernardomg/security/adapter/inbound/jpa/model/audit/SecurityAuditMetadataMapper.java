@@ -1,18 +1,19 @@
 
 package com.bernardomg.security.adapter.inbound.jpa.model.audit;
 
-import com.bernardomg.security.domain.audit.model.AuditDetails;
-import com.bernardomg.security.domain.audit.model.AuditDetails.AuditUser;
+import com.bernardomg.framework.audit.domain.model.AuditDetails;
+import com.bernardomg.framework.audit.domain.model.AuditDetails.AuditUser;
+import com.bernardomg.framework.audit.jpa.model.AuditMetadataMapper;
 
-public final class AuditMetadataMapper {
+public final class SecurityAuditMetadataMapper {
 
-    public static final AuditDetails toDomain(final AuditMetadata audit) {
+    public static final AuditDetails toDomain(final SecurityAuditMetadata audit) {
         final AuditDetails details;
 
         if (audit == null) {
             details = new AuditDetails();
         } else {
-            details = new AuditDetails(audit.getCreatedAt(), toAuditUser(audit.getCreatedBy()), audit.getUpdatedAt(),
+            details = AuditMetadataMapper.toDomain(audit, toAuditUser(audit.getCreatedBy()),
                 toAuditUser(audit.getUpdatedBy()));
         }
 
@@ -31,7 +32,7 @@ public final class AuditMetadataMapper {
         return details;
     }
 
-    private AuditMetadataMapper() {
+    private SecurityAuditMetadataMapper() {
         super();
     }
 

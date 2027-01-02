@@ -3,9 +3,9 @@ package com.bernardomg.security.adapter.test.config.audit.factory;
 
 import java.time.Instant;
 
+import com.bernardomg.framework.audit.domain.model.AuditDetails;
+import com.bernardomg.framework.audit.domain.model.AuditDetails.AuditUser;
 import com.bernardomg.security.adapter.test.config.user.factory.UserConstants;
-import com.bernardomg.security.domain.audit.model.AuditDetails;
-import com.bernardomg.security.domain.audit.model.AuditDetails.AuditUser;
 
 public final class Audits {
 
